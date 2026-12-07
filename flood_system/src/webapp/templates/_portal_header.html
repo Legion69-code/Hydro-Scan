@@ -1,0 +1,28 @@
+<a href="#main-content" class="gp-skip">Skip to main content</a>
+
+<header class="gp-top{% if page == 'home' %} gp-top--hero{% endif %}">
+  <div class="gp-top-in">
+    <a href="/" class="gp-logo" aria-label="HydroScan home">
+      <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M16 3C16 3 7 13 7 19a9 9 0 0 0 18 0C25 13 16 3 16 3Z"/>
+        <path d="M11 21q2.5-2.4 5 0t5 0"/>
+      </svg>
+      HydroScan
+    </a>
+
+    <nav class="gp-menu" aria-label="Primary">
+      <a href="/" class="{% if page == 'home' %}is-active{% endif %}">Home</a>
+      <a href="/help" class="{% if page == 'help' %}is-active{% endif %}">Emergency Help</a>
+      <a href="/shelters" class="{% if page == 'shelters' %}is-active{% endif %}">Safe Shelters</a>
+      <a href="/admin" class="{% if page == 'admin' %}is-active{% endif %}">Operations<span class="gp-new">ADMIN</span></a>
+    </nav>
+
+    <div class="gp-top-right">
+      <span class="gp-status system-status-pill"><i class="status-dot"></i></span>
+      <a href="/help" class="gp-login">
+        Report SOS
+        <span class="gp-circ"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+      </a>
+    </div>
+  </div>
+</header>

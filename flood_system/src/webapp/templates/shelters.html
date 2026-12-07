@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>HydroScan | Find &amp; Mark Safe Shelters</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <style>
+    :root {
+      --bg-primary: #f1f5f9;
+      --bg-secondary: #f8fafc;
+      --bg-card: #ffffff;
+      --border-color: #e2e8f0;
+      --text-primary: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+      --accent-teal: #2f6df6;
+      --accent-teal-dark: #1f54cc;
+      --accent-teal-glow: rgba(47, 109, 246, 0.22);
+      --accent-green: #059669;
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+      --font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg-primary);
+      background-image: radial-gradient(rgba(15, 23, 42, 0.055) 1px, transparent 1px);
+      background-size: 22px 22px;
+      color: var(--text-primary);
+      font-family: var(--font-family);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    header {
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border-color);
+      box-shadow: var(--shadow-sm);
+      position: sticky;
+      top: 0;
+      z-index: 1000;
+      padding: 12px 28px;
+    }
+
+    .nav-inner {
+      max-width: 1360px; margin: 0 auto; display: flex;
+      justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap;
+    }
+
+    .brand-group { display: flex; align-items: center; gap: 12px; text-decoration: none; color: inherit; }
+    .brand-icon {
+      width: 40px; height: 40px; border-radius: 10px;
+      background: linear-gradient(135deg, #1f54cc, #6a96f8);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 20px; color: #fff;
+      box-shadow: 0 4px 12px rgba(47, 109, 246, 0.28);
+    }
+    .brand-title h1 { font-size: 17px; font-weight: 800; letter-spacing: -0.3px; display: flex; align-items: center; gap: 8px; }
+    .brand-title p { font-size: 11px; color: var(--text-secondary); margin-top: 1px; }
+    .portal-badge {
+      font-size: 10px; font-weight: 700; letter-spacing: 0.4px; text-transform: uppercase;
+      padding: 2px 8px; border-radius: 4px;
+      background: rgba(5, 150, 105, 0.1); color: #047857; border: 1px solid rgba(5, 150, 105, 0.3);
+    }
+
+    .nav-links { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .nav-link {
+      text-decoration: none; color: var(--text-secondary); font-size: 13px; font-weight: 600;
+      padding: 7px 12px; border-radius: 7px; transition: all 0.18s;
+    }
+    .nav-link:hover { color: var(--text-primary); background: #f1f5f9; }
+    .nav-link.active { color: #1f54cc; background: rgba(47, 109, 246, 0.1); }
+
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+      padding: 9px 16px; border-radius: 8px; font-size: 13px; font-weight: 600;
+      cursor: pointer; text-decoration: none; border: 1px solid transparent;
+      transition: all 0.18s ease; font-family: inherit;
+    }
+    .btn-primary { background: var(--accent-teal); color: #fff; box-shadow: 0 2px 8px var(--accent-teal-glow); }
+    .btn-primary:hover { background: var(--accent-teal-dark); }
+    .btn-success { background: var(--accent-green); color: #fff; }
+    .btn-success:hover { background: #047857; }
+    .btn-secondary { background: #fff; border-color: var(--border-color); color: var(--text-primary); }
+    .btn-secondary:hover { background: #f8fafc; border-color: #cbd5e1; }
+    .btn-sm { padding: 6px 11px; font-size: 11px; }
+
+    main { max-width: 1360px; width: 100%; margin: 24px auto; padding: 0 24px; flex: 1; }
+
+    .section-head {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 18px; flex-wrap: wrap; gap: 12px;
+    }
+    .shelter-grid { display: grid; grid-template-columns: 410px 1fr; gap: 20px; align-items: start; }
+    .card {
+      background: var(--bg-card); border: 1px solid var(--border-color);
+      border-radius: 12px; box-shadow: var(--shadow-sm); padding: 18px;
+    }
+
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+    .form-group { margin-bottom: 10px; }
+    .form-group label { display: block; font-size: 11px; color: var(--text-secondary); margin-bottom: 4px; font-weight: 600; }
+    .form-control {
+      width: 100%; background: var(--bg-secondary); border: 1px solid var(--border-color);
+      border-radius: 7px; padding: 8px 10px; color: var(--text-primary); font-size: 13px; font-family: inherit;
+    }
+    .form-control:focus { outline: none; border-color: var(--accent-teal); box-shadow: 0 0 0 2px var(--accent-teal-glow); }
+
+    .map-panel {
+      background: var(--bg-card); border: 1px solid var(--border-color);
+      border-radius: 12px; box-shadow: var(--shadow-sm); overflow: hidden;
+    }
+    .panel-header {
+      padding: 12px 16px; background: var(--bg-secondary); border-bottom: 1px solid var(--border-color);
+      display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;
+    }
+    .map-footer-bar {
+      padding: 10px 16px; background: var(--bg-secondary); border-top: 1px solid var(--border-color);
+      display: flex; justify-content: space-between; align-items: center; font-size: 11px; color: var(--text-secondary); flex-wrap: wrap; gap: 8px;
+    }
+
+    .shelter-row {
+      padding: 10px 12px; border: 1px solid var(--border-color); border-left: 3px solid #059669;
+      border-radius: 8px; background: var(--bg-secondary); display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 8px;
+    }
+
+    footer {
+      border-top: 1px solid var(--border-color); padding: 18px 28px;
+      background: #fff; font-size: 12px; color: var(--text-muted); text-align: center; margin-top: 32px;
+    }
+
+    @media (max-width: 980px) {
+      .shelter-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+  {% include "_portal_theme.html" %}
+</head>
+<body>
+  {% with page='shelters', crumb='Safe Shelters' %}{% include "_portal_header.html" %}{% endwith %}
+
+  <main id="main-content">
+    <div class="section-head">
+      <div>
+        <h2 style="font-size:20px;font-weight:800;color:var(--text-primary);">🏫 Find &amp; Mark Safe Evacuation Shelters</h2>
+        <p style="font-size:12px;color:var(--text-muted);margin-top:2px;">Locate the nearest safe School or College near a flooded region, or pin a new safe building on the map.</p>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button type="button" class="btn btn-secondary btn-sm" onclick="locateUserGps()">📍 Detect My Exact GPS</button>
+        <button type="button" class="btn btn-secondary btn-sm" onclick="discoverNearbyShelters()">🔍 Auto-Find Nearby Schools &amp; Colleges</button>
+        <button type="button" class="btn btn-primary btn-sm" onclick="findNearestShelter()">🏫 Find Nearest Safe Shelter</button>
+      </div>
+    </div>
+
+    <div class="shelter-grid">
+      <!-- Left Column: Nearest Finder + Mark Shelter Form -->
+      <div style="display:flex;flex-direction:column;gap:16px;">
+        <!-- Find Nearest Shelter Card -->
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+            <h3 style="font-size:14px;font-weight:700;">🧭 Find Nearest Safe Shelter</h3>
+            <span class="portal-badge" id="gpsStatusBadge">GPS Ready</span>
+          </div>
+          <p style="font-size:11px;color:var(--text-muted);margin-bottom:10px;">Detect your GPS or click the map to find the closest School, College, or Relief Camp.</p>
+
+          <div class="form-row">
+            <div class="form-group" style="margin-bottom:0;">
+              <label>Your Latitude</label>
+              <input type="number" step="0.000001" id="userLat" class="form-control" placeholder="e.g. 12.955281">
+            </div>
+            <div class="form-group" style="margin-bottom:0;">
+              <label>Your Longitude</label>
+              <input type="number" step="0.000001" id="userLon" class="form-control" placeholder="e.g. 77.578724">
+            </div>
+          </div>
+
+          <div style="display:flex;gap:8px;margin-bottom:10px;">
+            <button type="button" class="btn btn-secondary btn-sm" style="flex:1;" onclick="locateUserGps()">📍 Use My GPS</button>
+            <button type="button" class="btn btn-primary btn-sm" style="flex:1;" onclick="findNearestShelter()">🏫 Nearest Shelter</button>
+          </div>
+
+          <div id="nearestShelterResult" style="display:none;padding:10px 12px;border-radius:8px;background:rgba(5,150,105,0.08);border:1px solid rgba(5,150,105,0.28);font-size:12px;color:#065f46;"></div>
+        </div>
+
+        <!-- Mark School/College Shelter Form -->
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+            <h3 style="font-size:14px;font-weight:700;">🏫 Mark School / College as Shelter</h3>
+            <span style="font-size:11px;color:var(--accent-teal);font-weight:600;">Click map to fill coords</span>
+          </div>
+          <p style="font-size:11px;color:var(--text-muted);margin-bottom:10px;">Mark nearby schools, colleges, or community halls where flood-affected residents can safely shelter.</p>
+
+          <div class="form-group">
+            <label>School / College / Camp Name</label>
+            <input type="text" id="shName" class="form-control" placeholder="e.g. Govt. Model High School">
+          </div>
+
+          <div class="form-row">
+            <div class="form-group" style="margin-bottom:0;">
+              <label>Category</label>
+              <select id="shCategory" class="form-control">
+                <option value="School">🏫 School</option>
+                <option value="College">🎓 College</option>
+                <option value="Community Hall">🏛️ Community Hall</option>
+                <option value="Relief Camp">⛺ Relief Camp</option>
+              </select>
+            </div>
+            <div class="form-group" style="margin-bottom:0;">
+              <label>Capacity (People)</label>
+              <input type="number" id="shCapacity" class="form-control" value="300" min="10">
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group" style="margin-bottom:0;">
+              <label>Shelter Latitude</label>
+              <input type="number" step="0.000001" id="shLat" class="form-control" placeholder="Click map or enter">
+            </div>
+            <div class="form-group" style="margin-bottom:0;">
+              <label>Shelter Longitude</label>
+              <input type="number" step="0.000001" id="shLon" class="form-control" placeholder="Click map or enter">
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label>Available Facilities</label>
+            <div style="display:flex;flex-wrap:wrap;gap:10px;font-size:11px;color:var(--text-secondary);margin-top:3px;">
+              <label style="display:inline-flex;align-items:center;gap:4px;margin:0;"><input type="checkbox" class="sh-fac" value="Medical Aid" checked> Medical Aid</label>
+              <label style="display:inline-flex;align-items:center;gap:4px;margin:0;"><input type="checkbox" class="sh-fac" value="Food & Water" checked> Food &amp; Water</label>
+              <label style="display:inline-flex;align-items:center;gap:4px;margin:0;"><input type="checkbox" class="sh-fac" value="Power Backup"> Power Backup</label>
+              <label style="display:inline-flex;align-items:center;gap:4px;margin:0;"><input type="checkbox" class="sh-fac" value="Rescue Boat"> Rescue Boat</label>
+            </div>
+          </div>
+
+          <button type="button" class="btn btn-success" style="width:100%;" onclick="submitSafeShelter()">
+            🏫 Mark School / College Shelter on Map
+          </button>
+        </div>
+      </div>
+
+      <!-- Right Column: Live Shelters Map + Directory -->
+      <div style="display:flex;flex-direction:column;gap:16px;">
+        <div class="map-panel">
+          <div class="panel-header">
+            <strong style="font-size:14px;">🗺️ Live Safe Shelters &amp; Schools Map</strong>
+            <span style="font-size:11px;color:var(--text-muted);">Click anywhere on the map to pick coordinates for a new shelter</span>
+          </div>
+          <div id="shelterMap" style="height:460px;width:100%;background:#e2e8f0;z-index:1;"></div>
+          <div class="map-footer-bar">
+            <span>🟢 Marked School / College / Relief Camp &bull; 🔵 Your Location</span>
+            <span id="shelterMapCoords" style="font-family:var(--font-mono);">Click map to set shelter coordinates</span>
+          </div>
+        </div>
+
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+            <h3 style="font-size:14px;font-weight:700;">🏫 Marked Safe Schools &amp; Colleges (<span id="shelterCountLabel">0</span>)</h3>
+            <a href="/help" style="font-size:11px;color:var(--accent-teal);font-weight:600;text-decoration:none;">Need Medical or Boat Rescue? Go to Help Center &rarr;</a>
+          </div>
+          <div id="publicShelterList" style="max-height:280px;overflow-y:auto;"></div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  {% include "_portal_footer.html" %}
+
+  <script>
+    let shelterMap = null;
+    let markersLayer = null;
+    let routeLayer = null;
+    let sheltersList = [];
+
+    function initShelterMap() {
+      if (shelterMap) return;
+      shelterMap = L.map('shelterMap').setView([20.59, 78.96], 5);
+
+      const street = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '&copy; OpenStreetMap contributors', maxZoom: 19
+      }).addTo(shelterMap);
+      const sat = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+        attribution: 'Tiles &copy; Esri', maxZoom: 19
+      });
+      L.control.layers({ '🗺️ Street Map': street, '🛰️ Satellite': sat }, null, { position: 'topright' }).addTo(shelterMap);
+
+      markersLayer = L.layerGroup().addTo(shelterMap);
+      routeLayer = L.layerGroup().addTo(shelterMap);
+
+      shelterMap.on('click', (e) => {
+        const lat = e.latlng.lat.toFixed(6);
+        const lon = e.latlng.lng.toFixed(6);
+        document.getElementById('shLat').value = lat;
+        document.getElementById('shLon').value = lon;
+        document.getElementById('shelterMapCoords').textContent = `Picked Shelter Coords: ${lat}, ${lon}`;
+      });
+    }
+
+    async function parseJson(res) {
+      const text = await res.text();
+      let data = null;
+      try { data = JSON.parse(text); } catch (_) {
+        throw new Error(`Server returned HTTP ${res.status}. Please ensure python run.py --serve is running.`);
+      }
+      if (!res.ok) throw new Error((data && data.error) || `Request failed (HTTP ${res.status})`);
+      return data;
+    }
+
+    async function loadShelters() {
+      try {
+        const res = await fetch('/api/citizen/data');
+        const data = await parseJson(res);
+        sheltersList = data.shelters || [];
+        renderShelters();
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    function renderShelters() {
+      if (markersLayer) {
+        markersLayer.clearLayers();
+        sheltersList.forEach(s => {
+          const icon = L.divIcon({
+            className: 'shelter-pin',
+            html: `<div style="background:#059669;color:#fff;border:2px solid #fff;border-radius:8px;padding:3px 7px;font-size:11px;font-weight:700;box-shadow:0 2px 8px rgba(0,0,0,0.25);white-space:nowrap;">🏫 ${s.category}</div>`,
+            iconSize: [90, 26], iconAnchor: [45, 13]
+          });
+          L.marker([s.lat, s.lon], { icon }).bindPopup(`<strong>🏫 ${s.name}</strong><br>Capacity: ${s.capacity}<br>${(s.facilities || []).join(', ')}`).addTo(markersLayer);
+        });
+      }
+
+      document.getElementById('shelterCountLabel').textContent = sheltersList.length;
+      document.getElementById('publicShelterList').innerHTML = sheltersList.map(s => `
+        <div class="shelter-row">
+          <div>
+            <strong style="font-size:13px;">🏫 ${s.name}</strong>
+            <div style="font-size:11px;color:var(--text-muted);">${s.category} &bull; Capacity: ${s.capacity} &bull; ${(s.facilities || []).join(', ')}</div>
+          </div>
+          <button type="button" class="btn btn-secondary btn-sm" onclick="shelterMap.setView([${s.lat}, ${s.lon}], 15)">📍 View</button>
+        </div>
+      `).join('');
+    }
+
+    function locateUserGps() {
+      const badge = document.getElementById('gpsStatusBadge');
+      if (!navigator.geolocation) {
+        alert('Geolocation is not supported by your browser.');
+        return;
+      }
+      badge.textContent = 'Locating GPS...';
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          const lat = pos.coords.latitude.toFixed(6);
+          const lon = pos.coords.longitude.toFixed(6);
+          badge.textContent = `GPS ±${Math.round(pos.coords.accuracy || 0)}m`;
+          document.getElementById('userLat').value = lat;
+          document.getElementById('userLon').value = lon;
+          if (shelterMap) shelterMap.setView([parseFloat(lat), parseFloat(lon)], 14);
+        },
+        (err) => {
+          badge.textContent = 'GPS Blocked';
+          alert('Could not access GPS (' + err.message + ').');
+        },
+        { enableHighAccuracy: true, timeout: 10000 }
+      );
+    }
+
+    async function submitSafeShelter() {
+      const name = document.getElementById('shName').value.trim();
+      const lat = parseFloat(document.getElementById('shLat').value);
+      const lon = parseFloat(document.getElementById('shLon').value);
+      if (!name || isNaN(lat) || isNaN(lon)) {
+        alert('Please enter the School/College name and click the map to set its coordinates.');
+        return;
+      }
+      const facilities = Array.from(document.querySelectorAll('.sh-fac:checked')).map(c => c.value);
+      try {
+        const res = await fetch('/api/citizen/shelter', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            name,
+            category: document.getElementById('shCategory').value,
+            capacity: parseInt(document.getElementById('shCapacity').value || '300', 10),
+            lat, lon, facilities
+          })
+        });
+        await parseJson(res);
+        document.getElementById('shName').value = '';
+        await loadShelters();
+        shelterMap.setView([lat, lon], 14);
+      } catch (err) {
+        alert(err.message);
+      }
+    }
+
+    function haversineKm(lat1, lon1, lat2, lon2) {
+      const R = 6371;
+      const dLat = (lat2 - lat1) * Math.PI / 180;
+      const dLon = (lon2 - lon1) * Math.PI / 180;
+      const a = Math.sin(dLat / 2) ** 2 + Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) * Math.sin(dLon / 2) ** 2;
+      return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    }
+
+    async function discoverNearbyShelters(latArg, lonArg, silent) {
+      const lat = latArg !== undefined ? latArg : parseFloat(document.getElementById('userLat').value);
+      const lon = lonArg !== undefined ? lonArg : parseFloat(document.getElementById('userLon').value);
+      const box = document.getElementById('nearestShelterResult');
+      if (isNaN(lat) || isNaN(lon)) {
+        if (!silent) alert('Please click "Detect My Exact GPS" or enter your coordinates first.');
+        return false;
+      }
+      box.style.display = 'block';
+      box.innerHTML = '🔍 Searching OpenStreetMap for nearby Schools &amp; Colleges...';
+      try {
+        const res = await fetch('/api/citizen/discover_shelters', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ lat, lon, radius_m: 10000 })
+        });
+        const data = await parseJson(res);
+        await loadShelters();
+        if (!silent && data.added_count > 0) {
+          box.innerHTML = `✅ Found and marked <b>${data.added_count}</b> nearby Schools/Colleges on the map!`;
+        }
+        return true;
+      } catch (err) {
+        box.textContent = '⚠️ ' + err.message;
+        return false;
+      }
+    }
+
+    async function findNearestShelter() {
+      const lat = parseFloat(document.getElementById('userLat').value);
+      const lon = parseFloat(document.getElementById('userLon').value);
+      const box = document.getElementById('nearestShelterResult');
+      if (isNaN(lat) || isNaN(lon)) {
+        locateUserGps();
+        return;
+      }
+      const getClosest = () => {
+        let b = null, dMin = Infinity;
+        sheltersList.forEach(s => {
+          const d = haversineKm(lat, lon, s.lat, s.lon);
+          if (d < dMin) { dMin = d; b = s; }
+        });
+        return { best: b, bestDist: dMin };
+      };
+      let { best, bestDist } = getClosest();
+      if (!best || bestDist > 25) {
+        await discoverNearbyShelters(lat, lon, true);
+        ({ best, bestDist } = getClosest());
+      }
+      if (!best) {
+        box.style.display = 'block';
+        box.textContent = 'No shelters found nearby. Click the map to mark a local school or college.';
+        return;
+      }
+      box.style.display = 'block';
+      box.innerHTML = `🏫 <strong>Nearest Safe Shelter:</strong> ${best.name} (${best.category}) &mdash; <b>${bestDist.toFixed(2)} km</b> away (Cap: ${best.capacity})`;
+      if (routeLayer && shelterMap) {
+        routeLayer.clearLayers();
+        L.circleMarker([lat, lon], { radius: 8, color: '#fff', weight: 2, fillColor: '#0284c7', fillOpacity: 0.95 }).bindPopup('📍 Your Location').addTo(routeLayer);
+        const line = L.polyline([[lat, lon], [best.lat, best.lon]], { color: '#059669', weight: 3, dashArray: '6, 6' }).addTo(routeLayer);
+        shelterMap.fitBounds(line.getBounds(), { padding: [50, 50] });
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      initShelterMap();
+      loadShelters();
+    });
+  </script>
+</body>
+</html>

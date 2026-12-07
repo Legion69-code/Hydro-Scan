@@ -1,0 +1,97 @@
+project:
+  name: "Flood Impact Assessment and Alert System"
+  version: "1.0.0"
+
+paths:
+  raw_data:       "data/raw"
+  processed_data: "data/processed"
+  masks:          "data/masks"
+  land_cover:     "data/land_cover"
+  model_weights:  "models/weights"
+  checkpoints:    "models/checkpoints"
+  outputs:        "outputs"
+
+# Copernicus Data Space Ecosystem credentials
+# Register FREE at: https://dataspace.copernicus.eu/
+# Old SciHub (scihub.copernicus.eu) was shut down in late 2023
+# Credentials are NOT stored here — set CDSE_USER / CDSE_PASS in your .env file.
+# (download.py reads the environment first: CDSE_USER/CDSE_PASS, falling back to
+#  SENTINEL_USER/SENTINEL_PASS, and only then to the empty values below.)
+sentinel:
+  user: ""
+  password: ""
+  # Bounding box: [min_lon, min_lat, max_lon, max_lat]
+  aoi: [73.5, 10.0, 80.5, 15.0]      # Example: Kerala / Tamil Nadu coast
+  start_date: "2018-08-01"
+  end_date:   "2018-09-30"
+  products:
+    SAR:     "S1*"
+    optical: "S2*"
+  cloud_cover_max: 20                  # % for Sentinel-2
+
+# Image tiling
+tile:
+  size: 256          # pixels
+  overlap: 32        # pixel overlap between tiles
+  bands_SAR: 2       # VV + VH
+  bands_optical: 4   # B2 B3 B4 B8 (RGB + NIR)
+
+# Model
+model:
+  architecture: "unet"     # unet | deeplabv3plus
+  # Must match the actual band count of the tiles training reads from
+  # (paths.processed_data/sentinel1/tiles): 2 = SAR VV+VH only, which is what
+  # preprocess.py currently produces. Change this only once a real SAR+optical
+  # fusion step exists that emits bands_SAR + bands_optical channels per tile —
+  # dataset.py now raises instead of silently zero-padding a mismatch.
+  input_shape: [256, 256, 2]
+  num_classes: 2           # flood / non-flood
+  batch_size: 16
+  epochs: 50
+  learning_rate: 0.001
+  val_split: 0.15
+  test_split: 0.10
+  threshold: 0.5           # binary mask threshold
+
+# Land cover classes
+land_cover:
+  classes:
+    0: "Unknown"
+    1: "Urban"
+    2: "Agriculture"
+    3: "Forest"
+    4: "Water"
+    5: "Barren"
+  colors:
+    0: "#888888"
+    1: "#E05C2D"
+    2: "#F5C842"
+    3: "#2D8A3E"
+    4: "#2B7DD6"
+    5: "#C8A96E"
+
+# Google Earth Engine ingestion (before/during/after AOI fetch — src/data/gee_ingest.py)
+# One-time setup required first: run `python check_gee_auth.py` from this
+# directory for instructions (Google Cloud project + `earthengine authenticate`).
+gee:
+  project: ""                          # your Earth Engine-enabled Google Cloud project ID
+  search_window_days: [3, 7, 14, 30]   # expanding date windows tried around each requested date
+  s2_cloud_max: 30                     # max CLOUDY_PIXEL_PERCENTAGE accepted for a Sentinel-2 scene
+  ndwi_threshold: 0.0                  # NDWI >= threshold classified as water (optical-only fallback)
+  permanent_water_occurrence_min: 50   # JRC GSW "occurrence" %; pixels at/above this are permanent water
+  download_scale_m: 10                 # pixel size (metres) requested from Earth Engine
+
+# Database
+database:
+  host: "localhost"
+  port: 5432
+  name: "flood_db"
+  user: "flood_user"
+  password: ""          # fill from .env
+
+# Flask
+flask:
+  host: "0.0.0.0"
+  port: 5000
+  debug: false
+  secret_key: ""        # fill from .env

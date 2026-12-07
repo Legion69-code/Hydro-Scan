@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>HydroScan | Citizen Emergency Help Center (SOS)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <style>
+    :root {
+      --bg-primary: #f1f5f9;
+      --bg-secondary: #f8fafc;
+      --bg-card: #ffffff;
+      --border-color: #e2e8f0;
+      --text-primary: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+      --accent-teal: #2f6df6;
+      --accent-teal-dark: #1f54cc;
+      --accent-teal-glow: rgba(47, 109, 246, 0.22);
+      --accent-red: #dc2626;
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+      --font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg-primary);
+      background-image: radial-gradient(rgba(15, 23, 42, 0.055) 1px, transparent 1px);
+      background-size: 22px 22px;
+      color: var(--text-primary);
+      font-family: var(--font-family);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    header {
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border-color);
+      box-shadow: var(--shadow-sm);
+      position: sticky;
+      top: 0;
+      z-index: 1000;
+      padding: 12px 28px;
+    }
+
+    .nav-inner {
+      max-width: 1360px; margin: 0 auto; display: flex;
+      justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap;
+    }
+
+    .brand-group { display: flex; align-items: center; gap: 12px; text-decoration: none; color: inherit; }
+    .brand-icon {
+      width: 40px; height: 40px; border-radius: 10px;
+      background: linear-gradient(135deg, #dc2626, #ef4444);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 20px; color: #fff;
+      box-shadow: 0 4px 12px rgba(220, 38, 38, 0.25);
+    }
+    .brand-title h1 { font-size: 17px; font-weight: 800; letter-spacing: -0.3px; display: flex; align-items: center; gap: 8px; }
+    .brand-title p { font-size: 11px; color: var(--text-secondary); margin-top: 1px; }
+    .portal-badge {
+      font-size: 10px; font-weight: 700; letter-spacing: 0.4px; text-transform: uppercase;
+      padding: 2px 8px; border-radius: 4px;
+      background: rgba(220, 38, 38, 0.1); color: #b91c1c; border: 1px solid rgba(220, 38, 38, 0.28);
+    }
+
+    .nav-links { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .nav-link {
+      text-decoration: none; color: var(--text-secondary); font-size: 13px; font-weight: 600;
+      padding: 7px 12px; border-radius: 7px; transition: all 0.18s;
+    }
+    .nav-link:hover { color: var(--text-primary); background: #f1f5f9; }
+    .nav-link.active { color: #b91c1c; background: rgba(220, 38, 38, 0.08); }
+
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+      padding: 9px 16px; border-radius: 8px; font-size: 13px; font-weight: 600;
+      cursor: pointer; text-decoration: none; border: 1px solid transparent;
+      transition: all 0.18s ease; font-family: inherit;
+    }
+    .btn-primary { background: var(--accent-teal); color: #fff; box-shadow: 0 2px 8px var(--accent-teal-glow); }
+    .btn-primary:hover { background: var(--accent-teal-dark); }
+    .btn-danger { background: var(--accent-red); color: #fff; box-shadow: 0 2px 8px rgba(220, 38, 38, 0.22); }
+    .btn-danger:hover { background: #b91c1c; }
+    .btn-secondary { background: #fff; border-color: var(--border-color); color: var(--text-primary); }
+    .btn-secondary:hover { background: #f8fafc; border-color: #cbd5e1; }
+    .btn-sm { padding: 6px 11px; font-size: 11px; }
+
+    main { max-width: 1360px; width: 100%; margin: 24px auto; padding: 0 24px; flex: 1; }
+
+    .section-head {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 18px; flex-wrap: wrap; gap: 12px;
+    }
+    .sos-grid { display: grid; grid-template-columns: 420px 1fr; gap: 20px; align-items: start; }
+    .card {
+      background: var(--bg-card); border: 1px solid var(--border-color);
+      border-radius: 12px; box-shadow: var(--shadow-sm); padding: 20px;
+    }
+    .sos-type-grid { display: grid; grid-template-columns: 1fr; gap: 8px; margin-bottom: 14px; }
+    .sos-type-btn {
+      display: flex; align-items: center; gap: 10px; padding: 11px 12px;
+      background: var(--bg-secondary); border: 1.5px solid var(--border-color);
+      border-radius: 8px; cursor: pointer; text-align: left; transition: all 0.18s; font-family: inherit;
+    }
+    .sos-type-btn:hover { border-color: var(--accent-teal); background: #f0fdfa; }
+    .sos-type-btn.selected[data-type="medical"] { border-color: #dc2626; background: rgba(220, 38, 38, 0.08); }
+    .sos-type-btn.selected[data-type="stranded"] { border-color: #d97706; background: rgba(217, 119, 6, 0.08); }
+    .sos-type-btn.selected[data-type="shelter_needed"] { border-color: #4f46e5; background: rgba(79, 70, 229, 0.08); }
+
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+    .form-group { margin-bottom: 10px; }
+    .form-group label { display: block; font-size: 11px; color: var(--text-secondary); margin-bottom: 4px; font-weight: 600; }
+    .form-control {
+      width: 100%; background: var(--bg-secondary); border: 1px solid var(--border-color);
+      border-radius: 7px; padding: 8px 10px; color: var(--text-primary); font-size: 13px; font-family: inherit;
+    }
+    .form-control:focus { outline: none; border-color: var(--accent-teal); box-shadow: 0 0 0 2px var(--accent-teal-glow); }
+
+    .map-panel {
+      background: var(--bg-card); border: 1px solid var(--border-color);
+      border-radius: 12px; box-shadow: var(--shadow-sm); overflow: hidden;
+    }
+    .panel-header {
+      padding: 12px 16px; background: var(--bg-secondary); border-bottom: 1px solid var(--border-color);
+      display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;
+    }
+    .map-footer-bar {
+      padding: 10px 16px; background: var(--bg-secondary); border-top: 1px solid var(--border-color);
+      display: flex; justify-content: space-between; align-items: center; font-size: 11px; color: var(--text-secondary); flex-wrap: wrap; gap: 8px;
+    }
+
+    footer {
+      border-top: 1px solid var(--border-color); padding: 18px 28px;
+      background: #fff; font-size: 12px; color: var(--text-muted); text-align: center; margin-top: 32px;
+    }
+
+    @media (max-width: 980px) {
+      .sos-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+  {% include "_portal_theme.html" %}
+</head>
+<body>
+  {% with page='help', crumb='Emergency Help Center' %}{% include "_portal_header.html" %}{% endwith %}
+
+  <main id="main-content">
+    <div class="section-head">
+      <div>
+        <h2 style="font-size:20px;font-weight:800;color:var(--text-primary);">🆘 Citizen Emergency Help Center</h2>
+        <p style="font-size:12px;color:var(--text-muted);margin-top:2px;">Send your exact GPS coordinates to the emergency dispatch desk for medical assistance, boat rescue, or evacuation.</p>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button type="button" class="btn btn-secondary btn-sm" onclick="locateUserGps()">📍 Detect My Exact GPS</button>
+        <a href="/shelters" class="btn btn-primary btn-sm">🏫 Go to Safe Shelters Page &rarr;</a>
+      </div>
+    </div>
+
+    <div class="sos-grid">
+      <!-- Left Column: SOS Request Form -->
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+          <h3 style="font-size:15px;font-weight:700;">🚨 Request Emergency Help</h3>
+          <span class="portal-badge" id="gpsStatusBadge">GPS Ready</span>
+        </div>
+
+        <div class="sos-type-grid">
+          <button type="button" class="sos-type-btn selected" data-type="medical" onclick="selectSosType('medical', this)">
+            <span style="font-size:20px;">🏥</span>
+            <div>
+              <div style="font-size:12px;font-weight:700;">1. Need for Medical Help</div>
+              <div style="font-size:10px;color:var(--text-muted);">Injuries, medicines, ambulance / paramedic</div>
+            </div>
+          </button>
+          <button type="button" class="sos-type-btn" data-type="stranded" onclick="selectSosType('stranded', this)">
+            <span style="font-size:20px;">🚤</span>
+            <div>
+              <div style="font-size:12px;font-weight:700;">2. Stuck in the Flood</div>
+              <div style="font-size:10px;color:var(--text-muted);">Trapped by rising water, need boat rescue</div>
+            </div>
+          </button>
+          <button type="button" class="sos-type-btn" data-type="shelter_needed" onclick="selectSosType('shelter_needed', this)">
+            <span style="font-size:20px;">🏕️</span>
+            <div>
+              <div style="font-size:12px;font-weight:700;">3. Need Safe Shelter Area Nearby</div>
+              <div style="font-size:10px;color:var(--text-muted);">Request evacuation to nearby school/college camp</div>
+            </div>
+          </button>
+        </div>
+
+        <div style="display:flex;gap:8px;margin-bottom:10px;">
+          <button type="button" class="btn btn-secondary btn-sm" style="flex:1;" onclick="locateUserGps()">📍 Use My Exact GPS</button>
+          <button type="button" class="btn btn-secondary btn-sm" style="flex:1;" onclick="document.getElementById('sosMap').scrollIntoView({behavior:'smooth'})">🖱️ Click Map to Pick</button>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group" style="margin-bottom:0;">
+            <label>Exact Latitude</label>
+            <input type="number" step="0.000001" id="sosLat" class="form-control" placeholder="e.g. 12.955281">
+          </div>
+          <div class="form-group" style="margin-bottom:0;">
+            <label>Exact Longitude</label>
+            <input type="number" step="0.000001" id="sosLon" class="form-control" placeholder="e.g. 77.578724">
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group" style="margin-bottom:0;">
+            <label>Your Name</label>
+            <input type="text" id="sosName" class="form-control" placeholder="Citizen / Reporter Name">
+          </div>
+          <div class="form-group" style="margin-bottom:0;">
+            <label>Phone &amp; People Count</label>
+            <div style="display:flex;gap:6px;">
+              <input type="text" id="sosPhone" class="form-control" placeholder="Phone" style="flex:2;">
+              <input type="number" id="sosPeople" class="form-control" value="1" min="1" style="flex:1;">
+            </div>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>Situation Details / Landmark</label>
+          <input type="text" id="sosNotes" class="form-control" placeholder="e.g. 4 people on rooftop near river bridge...">
+        </div>
+
+        <button type="button" class="btn btn-danger" style="width:100%;" onclick="submitEmergencySos()">
+          🆘 Send Emergency SOS with Exact Location
+        </button>
+
+        <div id="sosSuccessBox" style="display:none;margin-top:12px;padding:12px;border-radius:8px;background:rgba(5,150,105,0.08);border:1px solid rgba(5,150,105,0.28);font-size:12px;color:#065f46;"></div>
+      </div>
+
+      <!-- Right Column: SOS Location Map -->
+      <div class="map-panel">
+        <div class="panel-header">
+          <strong style="font-size:14px;">📍 Pinpoint Your Exact Emergency Location</strong>
+          <span style="font-size:11px;color:var(--text-muted);">Click anywhere on the map or use GPS to set your SOS pin</span>
+        </div>
+        <div id="sosMap" style="height:520px;width:100%;background:#e2e8f0;z-index:1;"></div>
+        <div class="map-footer-bar">
+          <span>🔴 Medical &bull; 🟠 Stuck in Flood &bull; 🟣 Needs Shelter</span>
+          <span id="sosMapCoords" style="font-family:var(--font-mono);">Click map to set exact SOS coordinates</span>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  {% include "_portal_footer.html" %}
+
+  <script>
+    let sosMap = null;
+    let markersLayer = null;
+    let pickedPin = null;
+    let selectedSosType = 'medical';
+
+    function initSosMap() {
+      if (sosMap) return;
+      sosMap = L.map('sosMap').setView([20.59, 78.96], 5);
+
+      const street = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '&copy; OpenStreetMap contributors', maxZoom: 19
+      }).addTo(sosMap);
+      const sat = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+        attribution: 'Tiles &copy; Esri', maxZoom: 19
+      });
+      L.control.layers({ '🗺️ Street Map': street, '🛰️ Satellite': sat }, null, { position: 'topright' }).addTo(sosMap);
+
+      markersLayer = L.layerGroup().addTo(sosMap);
+
+      sosMap.on('click', (e) => {
+        const lat = e.latlng.lat.toFixed(6);
+        const lon = e.latlng.lng.toFixed(6);
+        document.getElementById('sosLat').value = lat;
+        document.getElementById('sosLon').value = lon;
+        document.getElementById('sosMapCoords').textContent = `Picked SOS Location: ${lat}, ${lon}`;
+        showPickedPin(parseFloat(lat), parseFloat(lon));
+      });
+    }
+
+    function showPickedPin(lat, lon) {
+      if (!sosMap) return;
+      if (pickedPin) sosMap.removeLayer(pickedPin);
+      pickedPin = L.circleMarker([lat, lon], {
+        radius: 10, color: '#ffffff', weight: 2.5, fillColor: '#dc2626', fillOpacity: 0.95
+      }).bindPopup(`📍 Your Selected SOS Location<br>${lat}, ${lon}`).addTo(sosMap).openPopup();
+    }
+
+    function selectSosType(type, btn) {
+      selectedSosType = type;
+      document.querySelectorAll('.sos-type-btn').forEach(b => b.classList.remove('selected'));
+      if (btn) btn.classList.add('selected');
+    }
+
+    function locateUserGps() {
+      const badge = document.getElementById('gpsStatusBadge');
+      if (!navigator.geolocation) {
+        alert('Geolocation is not supported by your browser. Click on the map to set your exact location.');
+        return;
+      }
+      badge.textContent = 'Locating GPS...';
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          const lat = pos.coords.latitude.toFixed(6);
+          const lon = pos.coords.longitude.toFixed(6);
+          badge.textContent = `GPS ±${Math.round(pos.coords.accuracy || 0)}m`;
+          document.getElementById('sosLat').value = lat;
+          document.getElementById('sosLon').value = lon;
+          document.getElementById('sosMapCoords').textContent = `GPS Location: ${lat}, ${lon}`;
+          if (sosMap) {
+            sosMap.setView([parseFloat(lat), parseFloat(lon)], 15);
+            showPickedPin(parseFloat(lat), parseFloat(lon));
+          }
+        },
+        (err) => {
+          badge.textContent = 'GPS Blocked';
+          alert('Could not access GPS (' + err.message + '). Click directly on the map to set your exact location.');
+        },
+        { enableHighAccuracy: true, timeout: 10000 }
+      );
+    }
+
+    async function parseJson(res) {
+      const text = await res.text();
+      let data = null;
+      try { data = JSON.parse(text); } catch (_) {
+        throw new Error(`Server returned HTTP ${res.status}. Please ensure python run.py --serve is running.`);
+      }
+      if (!res.ok) throw new Error((data && data.error) || `Request failed (HTTP ${res.status})`);
+      return data;
+    }
+
+    async function loadActiveSosPins() {
+      try {
+        const res = await fetch('/api/citizen/data');
+        const data = await parseJson(res);
+        if (!markersLayer) return;
+        markersLayer.clearLayers();
+        const colors = { medical: '#dc2626', stranded: '#d97706', shelter_needed: '#4f46e5' };
+        const labels = { medical: '🏥 Medical Help', stranded: '🚤 Stuck in Flood', shelter_needed: '🏕️ Needs Shelter' };
+        (data.emergencies || []).filter(r => r.status !== 'Resolved').forEach(r => {
+          L.circleMarker([r.lat, r.lon], {
+            radius: 8, color: '#fff', weight: 2, fillColor: colors[r.type] || '#dc2626', fillOpacity: 0.85
+          }).bindPopup(`<strong>${labels[r.type] || r.type}</strong><br>${r.name} (${r.people_count} ppl)`).addTo(markersLayer);
+        });
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    async function submitEmergencySos() {
+      const lat = parseFloat(document.getElementById('sosLat').value);
+      const lon = parseFloat(document.getElementById('sosLon').value);
+      if (isNaN(lat) || isNaN(lon)) {
+        alert('Please click "Use My Exact GPS" or click on the map to set your exact location.');
+        return;
+      }
+      try {
+        const res = await fetch('/api/citizen/emergency', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            type: selectedSosType,
+            lat, lon,
+            name: document.getElementById('sosName').value.trim() || 'Anonymous Citizen',
+            phone: document.getElementById('sosPhone').value.trim(),
+            people_count: parseInt(document.getElementById('sosPeople').value || '1', 10),
+            notes: document.getElementById('sosNotes').value.trim()
+          })
+        });
+        const data = await parseJson(res);
+        if (data.success) {
+          document.getElementById('sosNotes').value = '';
+          await loadActiveSosPins();
+          const box = document.getElementById('sosSuccessBox');
+          box.style.display = 'block';
+          box.innerHTML = `✅ <strong>Emergency SOS Sent!</strong> Your exact coordinates (${lat}, ${lon}) have been dispatched to the Admin team.<br><a href="/shelters" style="color:#1f54cc;font-weight:700;display:inline-block;margin-top:6px;">🏫 Find Nearest Safe School/College Shelter &rarr;</a>`;
+        }
+      } catch (err) {
+        alert(err.message);
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      initSosMap();
+      loadActiveSosPins();
+    });
+  </script>
+</body>
+</html>

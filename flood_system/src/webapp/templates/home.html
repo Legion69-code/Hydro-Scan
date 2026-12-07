@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>HydroScan | Flood intelligence from orbit</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { min-height: 100vh; display: flex; flex-direction: column; }
+    main { flex: 1; }
+    footer.gp-footer { margin-top: 60px; }
+  </style>
+  {% include "_portal_theme.html" %}
+</head>
+<body>
+  <main id="main-content" style="max-width:none;margin:0;padding:0;">
+    <section class="gp-hero" aria-labelledby="hero-title">
+      {% with page='home' %}{% include "_portal_header.html" %}{% endwith %}
+      <svg class="gp-scene" viewBox="0 0 1440 640" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+<defs>
+<linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2d5fd6"/><stop offset=".5" stop-color="#7b93e6"/><stop offset=".8" stop-color="#d9a9c9"/><stop offset="1" stop-color="#f3b99a"/></linearGradient>
+<linearGradient id="wat" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#26407f"/><stop offset="1" stop-color="#0c1a3d"/></linearGradient>
+<linearGradient id="m1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e9d9ee"/><stop offset=".35" stop-color="#7d6a9e"/><stop offset="1" stop-color="#2b2a55"/></linearGradient>
+<radialGradient id="glow" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#fff" stop-opacity=".7"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+</defs>
+<rect width="1440" height="640" fill="url(#sky)"/>
+<ellipse cx="300" cy="150" rx="300" ry="70" fill="url(#glow)"/>
+<ellipse cx="1180" cy="120" rx="240" ry="50" fill="url(#glow)"/>
+<path d="M0 430 L120 380 L230 410 L340 340 L450 400 L560 360 L680 420 L760 330 L880 400 L980 350 L1100 410 L1220 340 L1330 395 L1440 360 L1440 640 L0 640Z" fill="#4a4a86" opacity=".7"/>
+<path d="M430 470 L640 300 L700 272 L760 296 L850 360 L1020 470Z" fill="url(#m1)"/>
+<path d="M700 272 L728 306 L710 303 L700 326 L686 306 L672 312Z" fill="#fff" opacity=".85"/>
+<path d="M0 470 L150 400 L300 450 L420 380 L560 460 L560 640 L0 640Z" fill="#242650"/>
+<path d="M880 470 L1040 380 L1180 440 L1300 390 L1440 450 L1440 640 L880 640Z" fill="#1d2048"/>
+<path d="M0 520 Q360 480 720 515 T1440 505 L1440 640 L0 640Z" fill="url(#wat)"/>
+<path d="M0 560 Q300 540 600 565 T1200 550 T1440 560" fill="none" stroke="#7da0ff" stroke-opacity=".35" stroke-width="2"/>
+<path d="M0 595 Q360 575 720 598 T1440 588" fill="none" stroke="#7da0ff" stroke-opacity=".25" stroke-width="2"/>
+<g transform="translate(1120 80) rotate(-14)"><rect x="-10" y="-6" width="20" height="12" rx="2" fill="#0e1424"/><rect x="-34" y="-5" width="20" height="10" fill="#6ea0ff"/><rect x="14" y="-5" width="20" height="10" fill="#6ea0ff"/></g>
+</svg>
+      <div class="gp-hero-copy">
+        <h1 id="hero-title">HydroScan <i>Sees Through Storms.</i><br>Respond faster, together.</h1>
+        <p class="lead">Satellite radar and AI turn flood passes into clear maps, while residents reach rescue and shelter in a few taps. Every alert is precise, fast and actionable.</p>
+        <div class="gp-cta">
+          <a href="/help" class="btn gp-white">Request emergency help</a>
+          <a href="/shelters" class="btn gp-ghost">Find a safe shelter</a>
+        </div>
+      </div>
+    </section>
+
+    <section class="gp-sec gp-center" aria-labelledby="svc-title">
+      <span class="gp-pill">Our services</span>
+      <h2 class="gp-h2" id="svc-title">Discover Our Most <i>Used</i> Portals</h2>
+      <div class="gp-fan" id="gpFan"><article class="gp-card is-edge"><div class="gp-art"><svg viewBox="0 0 300 420" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="g6a4df0" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6a4df0"/><stop offset="1" stop-color="#1a1450"/></linearGradient></defs><rect width="300" height="420" fill="url(#g6a4df0)"/><path d="M0 300 Q75 270 150 300 T300 295 L300 420 L0 420Z" fill="#fff" opacity=".14"/><path d="M0 335 Q75 305 150 335 T300 330 L300 420 L0 420Z" fill="#fff" opacity=".18"/><g fill="#fff" opacity=".9"><rect x="52" y="150" width="52" height="70" rx="6" opacity=".4"/><rect x="124" y="130" width="52" height="90" rx="6" opacity=".7"/><rect x="196" y="105" width="52" height="115" rx="6"/></g></svg></div><div class="gp-body"><div class="gp-row"><h3>Multi-Temporal Lab</h3><span class="gp-tag">Admin</span></div><p>Compare before, during and after flood layers.</p><div class="gp-chips"><span>Radar</span><span>3 periods</span></div><a class="gp-explore" href="/admin">Explore</a></div></article><article class="gp-card "><div class="gp-art"><svg viewBox="0 0 300 420" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="g1e9d7a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1e9d7a"/><stop offset="1" stop-color="#0c3a4a"/></linearGradient></defs><rect width="300" height="420" fill="url(#g1e9d7a)"/><path d="M0 300 Q75 270 150 300 T300 295 L300 420 L0 420Z" fill="#fff" opacity=".14"/><path d="M0 335 Q75 305 150 335 T300 330 L300 420 L0 420Z" fill="#fff" opacity=".18"/><polygon points="90,170 150,118 210,170" fill="#fff" opacity=".9"/><rect x="104" y="170" width="92" height="56" fill="#fff" opacity=".9"/><rect x="138" y="190" width="24" height="36" fill="#1e9d7a"/></svg></div><div class="gp-body"><div class="gp-row"><h3>Safe Shelters</h3><span class="gp-tag">Public</span></div><p>Find schools and colleges that can host evacuees.</p><div class="gp-chips"><span>OpenStreetMap</span><span>Nearest</span></div><a class="gp-explore" href="/shelters">Explore</a></div></article><article class="gp-card is-mid"><div class="gp-art"><svg viewBox="0 0 300 420" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="ge0584a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e0584a"/><stop offset="1" stop-color="#5b1530"/></linearGradient></defs><rect width="300" height="420" fill="url(#ge0584a)"/><path d="M0 300 Q75 270 150 300 T300 295 L300 420 L0 420Z" fill="#fff" opacity=".14"/><path d="M0 335 Q75 305 150 335 T300 330 L300 420 L0 420Z" fill="#fff" opacity=".18"/><circle cx="150" cy="150" r="52" fill="#fff" opacity=".18"/><circle cx="150" cy="150" r="34" fill="#fff"/><text x="150" y="159" text-anchor="middle" font-family="Inter,Arial" font-weight="800" font-size="24" fill="#e0392d">SOS</text></svg></div><div class="gp-body"><div class="gp-row"><h3>Emergency Help</h3><span class="gp-tag">Public</span></div><p>Send exact GPS for medical help, boat rescue or shelter.</p><div class="gp-chips"><span>Medical</span><span>Rescue</span><span>Shelter</span></div><a class="gp-explore" href="/help">Explore</a></div></article><article class="gp-card "><div class="gp-art"><svg viewBox="0 0 300 420" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="g2f6df6" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2f6df6"/><stop offset="1" stop-color="#0b1f5c"/></linearGradient></defs><rect width="300" height="420" fill="url(#g2f6df6)"/><path d="M0 300 Q75 270 150 300 T300 295 L300 420 L0 420Z" fill="#fff" opacity=".14"/><path d="M0 335 Q75 305 150 335 T300 330 L300 420 L0 420Z" fill="#fff" opacity=".18"/><g fill="none" stroke="#fff" stroke-opacity=".5"><path d="M30 120 H270 M30 160 H270 M30 200 H270 M70 90 V240 M130 90 V240 M190 90 V240 M240 90 V240"/></g><path d="M60 190 Q110 120 160 160 T250 130 L250 215 L60 215Z" fill="#7da7ff" opacity=".85"/></svg></div><div class="gp-body"><div class="gp-row"><h3>Situational GIS</h3><span class="gp-tag">Admin</span></div><p>Flood-extent maps, land-cover impact and PDF reports.</p><div class="gp-chips"><span>Sentinel-1</span><span>10 m</span></div><a class="gp-explore" href="/admin">Explore</a></div></article><article class="gp-card is-edge"><div class="gp-art"><svg viewBox="0 0 300 420" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="g0e1424" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0e1424"/><stop offset="1" stop-color="#2f6df6"/></linearGradient></defs><rect width="300" height="420" fill="url(#g0e1424)"/><path d="M0 300 Q75 270 150 300 T300 295 L300 420 L0 420Z" fill="#fff" opacity=".14"/><path d="M0 335 Q75 305 150 335 T300 330 L300 420 L0 420Z" fill="#fff" opacity=".18"/><g transform="translate(150 150) rotate(-18)"><rect x="-16" y="-10" width="32" height="20" rx="3" fill="#fff"/><rect x="-60" y="-8" width="38" height="16" fill="#7da7ff"/><rect x="22" y="-8" width="38" height="16" fill="#7da7ff"/></g></svg></div><div class="gp-body"><div class="gp-row"><h3>SOS Dispatch</h3><span class="gp-tag">Admin</span></div><p>Dispatch and resolve citizen SOS reports.</p><div class="gp-chips"><span>Dispatch</span><span>Resolve</span></div><a class="gp-explore" href="/admin">Explore</a></div></article></div>
+      <div class="gp-more">
+        <button class="gp-arrow dim" type="button" aria-label="Scroll left" onclick="document.getElementById('gpFan').scrollBy({left:-280,behavior:'smooth'})"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button>
+        <a href="/admin" style="color:inherit;text-decoration:none;">View operations panel</a>
+        <button class="gp-arrow" type="button" aria-label="Scroll right" onclick="document.getElementById('gpFan').scrollBy({left:280,behavior:'smooth'})"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+      </div>
+    </section>
+
+    <section class="gp-sec" aria-labelledby="about-title">
+      <div class="gp-about-top">
+        <div><span class="gp-pill">About HydroScan</span><h2 class="gp-h2" id="about-title" style="font-size:36px;">Built for the <i>first hours</i> of a flood</h2></div>
+        <p>HydroScan is more than a map: it links space-based Earth observation with ground-level reporting. From radar flood extent to the nearest safe school, every step brings people closer to help.</p>
+      </div>
+      <div class="gp-bento">
+        <div class="gp-b gp-b-dark">
+          <div class="gp-top-row"><span>&#9992; Live operations</span><span>All services <span class="gp-toggle"></span></span></div>
+          <p>Flood response made simple: detect the water, assess the impact, <b>dispatch help and guide people to safety.</b></p>
+          <a href="/admin">Open operations panel</a>
+        </div>
+        <div class="gp-b gp-b-art"><svg viewBox="0 0 400 420" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="bs" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3f74e0"/><stop offset=".6" stop-color="#c8a6d6"/><stop offset="1" stop-color="#f1b79b"/></linearGradient></defs><rect width="400" height="420" fill="url(#bs)"/><path d="M0 300 L90 190 L150 240 L240 130 L330 230 L400 190 L400 420 L0 420Z" fill="#2b2a55"/><path d="M240 130 L262 168 L240 160 L222 172Z" fill="#fff" opacity=".9"/><path d="M0 330 Q100 300 200 330 T400 320 L400 420 L0 420Z" fill="#14234f"/><path d="M0 365 Q100 345 200 365 T400 360" fill="none" stroke="#7da0ff" stroke-opacity=".45" stroke-width="2"/><circle cx="110" cy="318" r="14" fill="#e0392d"/><text x="110" y="323" text-anchor="middle" font-family="Inter,Arial" font-weight="800" font-size="11" fill="#fff">SOS</text></svg><div class="gp-glass">Made for responders</div></div>
+        <div class="gp-b gp-b-stat">
+          <div class="gp-big">2 sensors</div>
+          <div class="gp-cap">Sentinel-1 SAR + Sentinel-2 optical</div>
+          <div class="gp-desc">Radar works through cloud, optical adds detail, and WorldCover tells you what the water reached.</div>
+          <div class="gp-meter"><span>Radar</span><span class="gp-dots"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span>10 m</span></div>
+          <div class="gp-meter"><span>Optical</span><span class="gp-dots"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span>10 m</span></div>
+          <div class="gp-meter"><span>Land cover</span><span class="gp-dots"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span>10 m</span></div>
+        </div>
+      </div>
+      <div class="gp-nums">
+        <div><b>10 m</b><span>Land-cover resolution</span></div>
+        <div><b>24/7</b><span>All-weather radar</span></div>
+        <div><b>3</b><span>Time windows analysed</span></div>
+        <div><b>PDF</b><span>Printable situation reports</span></div>
+      </div>
+    </section>
+
+    <section class="gp-sec gp-center" aria-labelledby="how-title">
+      <span class="gp-pill">How it works</span>
+      <h2 class="gp-h2" id="how-title">From <i>orbit</i> to rescue in four steps</h2>
+      <div class="gp-steps" style="text-align:left;"><div class="gp-step"><div class="n">1</div><h3>Radar and optical sensing</h3><p>Sentinel-1 C-band SAR sees through storm cloud, day or night. Sentinel-2 optical imagery adds detail when skies clear.</p></div><div class="gp-step"><div class="n">2</div><h3>Segmentation and land impact</h3><p>A U-Net model extracts floodwater and overlays it on ESA WorldCover to size the impact on settlements, cropland and forest.</p></div><div class="gp-step"><div class="n">3</div><h3>Change and recession analysis</h3><p>Compare before, during and after layers, spot waterlogging and export a printable PDF dossier.</p></div><div class="gp-step"><div class="n">4</div><h3>Citizen SOS and shelters</h3><p>Residents share exact GPS for help; nearby schools and colleges are suggested as the closest safe shelter.</p></div></div>
+    </section>
+  </main>
+
+  {% include "_portal_footer.html" %}
+</body>
+</html>

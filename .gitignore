@@ -1,0 +1,16 @@
+# Secrets — never commit these
+.env
+*.env
+config.local.yaml
+
+# Python
+__pycache__/
+*.pyc
+venv/
+.venv/
+
+# Data & model artifacts (large, regenerable, not source)
+flood_system/data/
+flood_system/models/weights/
+flood_system/models/checkpoints/
+flood_system/outputs/
