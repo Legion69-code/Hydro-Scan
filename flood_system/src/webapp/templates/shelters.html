@@ -144,7 +144,7 @@
   {% include "_portal_theme.html" %}
 </head>
 <body>
-  {% with page='shelters', crumb='Safe Shelters' %}{% include "_portal_header.html" %}{% endwith %}
+  {% with page='shelters', hero=true, eyebrow='Evacuation network', h_pre='Safe', h_it='Shelters Locator', sub='Find the nearest school, college or relief camp, or mark a new safe building on the map.' %}{% include "_portal_pagehero.html" %}{% endwith %}
 
   <main id="main-content">
     <div class="section-head">
@@ -332,7 +332,8 @@
             html: `<div style="background:#059669;color:#fff;border:2px solid #fff;border-radius:8px;padding:3px 7px;font-size:11px;font-weight:700;box-shadow:0 2px 8px rgba(0,0,0,0.25);white-space:nowrap;">🏫 ${s.category}</div>`,
             iconSize: [90, 26], iconAnchor: [45, 13]
           });
-          L.marker([s.lat, s.lon], { icon }).bindPopup(`<strong>🏫 ${s.name}</strong><br>Capacity: ${s.capacity}<br>${(s.facilities || []).join(', ')}`).addTo(markersLayer);
+          const gmapsUrl = `https://www.google.com/maps/dir/?api=1&destination=${s.lat},${s.lon}`;
+          L.marker([s.lat, s.lon], { icon }).bindPopup(`<strong>🏫 ${s.name}</strong><br>Capacity: ${s.capacity}<br>${(s.facilities || []).join(', ')}<br><a href="${gmapsUrl}" target="_blank" rel="noopener" style="display:inline-block;margin-top:6px;color:#0f766e;font-weight:700;">🗺️ Directions in Google Maps &rarr;</a>`).addTo(markersLayer);
         });
       }
 
@@ -343,9 +344,22 @@
             <strong style="font-size:13px;">🏫 ${s.name}</strong>
             <div style="font-size:11px;color:var(--text-muted);">${s.category} &bull; Capacity: ${s.capacity} &bull; ${(s.facilities || []).join(', ')}</div>
           </div>
-          <button type="button" class="btn btn-secondary btn-sm" onclick="shelterMap.setView([${s.lat}, ${s.lon}], 15)">📍 View</button>
+          <div style="display:flex;gap:6px;flex-shrink:0;">
+            <button type="button" class="btn btn-secondary btn-sm" onclick="shelterMap.setView([${s.lat}, ${s.lon}], 15)">📍 View</button>
+            <button type="button" class="btn btn-primary btn-sm" onclick="openGoogleMapsDirections(${s.lat}, ${s.lon})">🗺️ Directions</button>
+          </div>
         </div>
       `).join('');
+    }
+
+    function openGoogleMapsDirections(destLat, destLon) {
+      const oLat = parseFloat(document.getElementById('userLat').value);
+      const oLon = parseFloat(document.getElementById('userLon').value);
+      let url = `https://www.google.com/maps/dir/?api=1&destination=${destLat},${destLon}&travelmode=driving`;
+      if (!isNaN(oLat) && !isNaN(oLon)) {
+        url += `&origin=${oLat},${oLon}`;
+      }
+      window.open(url, '_blank', 'noopener');
     }
 
     function locateUserGps() {
@@ -464,7 +478,10 @@
         return;
       }
       box.style.display = 'block';
-      box.innerHTML = `🏫 <strong>Nearest Safe Shelter:</strong> ${best.name} (${best.category}) &mdash; <b>${bestDist.toFixed(2)} km</b> away (Cap: ${best.capacity})`;
+      box.innerHTML = `
+        <div>🏫 <strong>Nearest Safe Shelter:</strong> ${best.name} (${best.category}) &mdash; <b>${bestDist.toFixed(2)} km</b> away (Cap: ${best.capacity})</div>
+        <button type="button" class="btn btn-primary btn-sm" style="margin-top:8px;width:100%;" onclick="openGoogleMapsDirections(${best.lat}, ${best.lon})">🗺️ Open Turn-by-Turn Directions in Google Maps</button>
+      `;
       if (routeLayer && shelterMap) {
         routeLayer.clearLayers();
         L.circleMarker([lat, lon], { radius: 8, color: '#fff', weight: 2, fillColor: '#0284c7', fillOpacity: 0.95 }).bindPopup('📍 Your Location').addTo(routeLayer);
