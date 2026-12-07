@@ -1000,7 +1000,7 @@
 <body>
 
   <!-- Top Navigation -->
-  {% with page='admin', crumb='Admin Operations Panel' %}{% include "_portal_header.html" %}{% endwith %}
+  {% with page='admin', hero=true, eyebrow='Operations', h_pre='Admin', h_it='Control Panel', sub='Satellite GIS, multi-temporal analysis, ingestion and SOS dispatch in one place.' %}{% include "_portal_pagehero.html" %}{% endwith %}
 
   <div class="gp-subnav"><div class="gp-subnav-in">
       <nav class="nav-tabs">
@@ -1658,17 +1658,15 @@
       </div>
     </section>
 
-    <!-- TAB 5: CITIZEN SOS & SAFE SHELTERS PORTAL -->
+    <!-- TAB 5: ADMIN SOS DISPATCH & SAFE SHELTERS MANAGEMENT -->
     <section id="tab-citizen" class="tab-content">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;flex-wrap:wrap;gap:12px;">
         <div>
-          <h2 style="font-size:18px;font-weight:700;color:var(--text-primary);">🆘 Citizen Emergency SOS &amp; Safe Shelter Locator</h2>
-          <p style="font-size:12px;color:var(--text-muted);margin-top:2px;">Report exact GPS emergency needs (Medical, Stranded, Shelter) and mark nearby Schools, Colleges &amp; Relief Camps on the live map.</p>
+          <h2 style="font-size:18px;font-weight:700;color:var(--text-primary);">🚨 Citizen SOS Dispatch &amp; Shelter Management</h2>
+          <p style="font-size:12px;color:var(--text-muted);margin-top:2px;">Monitor incoming citizen emergency SOS reports, dispatch rescue teams, and manage safe School/College shelters on the map.</p>
         </div>
         <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
-          <button class="btn btn-secondary btn-sm" onclick="locateUserGps('sos')">📍 Detect My Exact GPS</button>
-          <button class="btn btn-secondary btn-sm" onclick="discoverNearbyShelters()">🔍 Auto-Find Nearby Schools &amp; Colleges</button>
-          <button class="btn btn-primary btn-sm" onclick="findNearestShelter()">🏫 Find Nearest Safe Shelter</button>
+          <button class="btn btn-secondary btn-sm" onclick="loadCitizenData()">🔄 Refresh SOS Feed</button>
         </div>
       </div>
 
@@ -1697,86 +1695,13 @@
       </div>
 
       <div class="citizen-grid">
-        <!-- Left Column: Forms -->
+        <!-- Left Column: Admin Shelter Management Form -->
         <div style="display:flex;flex-direction:column;gap:16px;">
-          <!-- 1. Citizen Emergency SOS Form -->
-          <div class="upload-card" style="padding:18px;">
-            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
-              <h3 style="font-size:14px;font-weight:700;color:var(--text-primary);">🚨 Report Emergency Need</h3>
-              <span class="portal-badge" id="gpsStatusBadge">GPS Ready</span>
-            </div>
-
-            <div class="sos-type-grid">
-              <button type="button" class="sos-type-btn selected" data-type="medical" onclick="selectSosType('medical', this)">
-                <span style="font-size:20px;">🏥</span>
-                <div>
-                  <div style="font-size:12px;font-weight:700;color:var(--text-primary);">1. Need for Medical Help</div>
-                  <div style="font-size:10px;color:var(--text-muted);">Injuries, medicines, ambulance / paramedic</div>
-                </div>
-              </button>
-              <button type="button" class="sos-type-btn" data-type="stranded" onclick="selectSosType('stranded', this)">
-                <span style="font-size:20px;">🚤</span>
-                <div>
-                  <div style="font-size:12px;font-weight:700;color:var(--text-primary);">2. Stuck in the Flood</div>
-                  <div style="font-size:10px;color:var(--text-muted);">Trapped by rising water, need boat rescue</div>
-                </div>
-              </button>
-              <button type="button" class="sos-type-btn" data-type="shelter_needed" onclick="selectSosType('shelter_needed', this)">
-                <span style="font-size:20px;">🏕️</span>
-                <div>
-                  <div style="font-size:12px;font-weight:700;color:var(--text-primary);">3. Need Safe Shelter Nearby</div>
-                  <div style="font-size:10px;color:var(--text-muted);">Request evacuation to nearby school/college camp</div>
-                </div>
-              </button>
-            </div>
-
-            <div style="display:flex;gap:8px;margin-bottom:10px;">
-              <button type="button" class="btn btn-secondary btn-sm" style="flex:1;" onclick="locateUserGps('sos')">📍 Use My Exact GPS</button>
-              <button type="button" class="btn btn-secondary btn-sm" style="flex:1;" onclick="setMapPickMode('sos')">🖱️ Pick on Map</button>
-            </div>
-
-            <div class="form-row" style="margin-bottom:10px;">
-              <div class="form-group">
-                <label>Exact Latitude</label>
-                <input type="number" step="0.000001" id="sosLat" class="form-control" placeholder="e.g. 26.950000">
-              </div>
-              <div class="form-group">
-                <label>Exact Longitude</label>
-                <input type="number" step="0.000001" id="sosLon" class="form-control" placeholder="e.g. 94.160000">
-              </div>
-            </div>
-
-            <div class="form-row" style="margin-bottom:10px;">
-              <div class="form-group">
-                <label>Your Name</label>
-                <input type="text" id="sosName" class="form-control" placeholder="Citizen / Reporter Name">
-              </div>
-              <div class="form-group">
-                <label>Phone &amp; People Count</label>
-                <div style="display:flex;gap:6px;">
-                  <input type="text" id="sosPhone" class="form-control" placeholder="Phone" style="flex:2;">
-                  <input type="number" id="sosPeople" class="form-control" value="1" min="1" title="People count" style="flex:1;">
-                </div>
-              </div>
-            </div>
-
-            <div class="form-group" style="margin-bottom:12px;">
-              <label>Situation Details / Landmark</label>
-              <input type="text" id="sosNotes" class="form-control" placeholder="e.g. 4 people on rooftop near river embankment...">
-            </div>
-
-            <button type="button" class="btn btn-primary" style="width:100%;background:#dc2626;" onclick="submitEmergencySos()">
-              🆘 Send Emergency SOS with Exact Location
-            </button>
-
-            <div id="nearestShelterResult" style="display:none;margin-top:12px;padding:10px 12px;border-radius:8px;background:rgba(5,150,105,0.08);border:1px solid rgba(5,150,105,0.28);font-size:12px;color:#065f46;"></div>
-          </div>
-
-          <!-- 2. Mark School / College Safe Shelter Form -->
+          <!-- Mark School / College Safe Shelter Form -->
           <div class="upload-card" style="padding:18px;">
             <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
               <h3 style="font-size:14px;font-weight:700;color:var(--text-primary);">🏫 Mark Safe Shelter (School / College)</h3>
-              <button type="button" class="btn btn-secondary btn-sm" onclick="setMapPickMode('shelter')">🖱️ Pick on Map</button>
+              <span style="font-size:11px;color:var(--accent-blue);font-weight:600;">Click map to pick</span>
             </div>
             <p style="font-size:11px;color:var(--text-muted);margin-bottom:12px;">Mark nearby schools, colleges, or high-ground buildings where flood-affected people can safely shelter.</p>
 
@@ -1836,9 +1761,7 @@
                 <span>🗺️</span> Live Emergency &amp; Evacuation Map
               </div>
               <div class="panel-controls">
-                <span style="font-size:11px;color:var(--text-muted);">Map Click Mode:</span>
-                <button type="button" id="pickModeSos" class="map-mode-pill active" onclick="setMapPickMode('sos')">📍 Pick SOS</button>
-                <button type="button" id="pickModeShelter" class="map-mode-pill" onclick="setMapPickMode('shelter')">🏫 Pick Shelter</button>
+                <span style="font-size:11px;color:var(--text-muted);">Click map to set new Shelter coordinates</span>
               </div>
             </div>
             <div id="citizenMap" style="height:460px;width:100%;background:#e2e8f0;z-index:1;"></div>
@@ -2958,14 +2881,9 @@
       citizenMap.on('click', (e) => {
         const lat = e.latlng.lat.toFixed(6);
         const lon = e.latlng.lng.toFixed(6);
-        document.getElementById('citizenMapCoords').textContent = `Picked: ${lat}, ${lon} (${mapPickMode === 'sos' ? 'SOS' : 'Shelter'})`;
-        if (mapPickMode === 'sos') {
-          document.getElementById('sosLat').value = lat;
-          document.getElementById('sosLon').value = lon;
-        } else {
-          document.getElementById('shLat').value = lat;
-          document.getElementById('shLon').value = lon;
-        }
+        document.getElementById('citizenMapCoords').textContent = `Picked Shelter: ${lat}, ${lon}`;
+        document.getElementById('shLat').value = lat;
+        document.getElementById('shLon').value = lon;
       });
 
       setTimeout(() => citizenMap.invalidateSize(), 200);

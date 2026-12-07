@@ -24,7 +24,8 @@ from datetime import datetime
 
 from flask import (
     Flask, request, jsonify, send_file,
-    render_template, render_template_string, abort
+    render_template, render_template_string, abort,
+    session, redirect, url_for
 )
 from werkzeug.utils import secure_filename
 
@@ -61,6 +62,9 @@ def load_config(path="config.yaml"):
         return yaml.safe_load(f)
 
 cfg = load_config()
+app.secret_key = os.environ.get("FLASK_SECRET_KEY") or cfg.get("flask", {}).get("secret_key") or "hydroscan-admin-session-key-2026"
+ADMIN_USERNAME = os.environ.get("ADMIN_USERNAME", "admin")
+ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "hydroscan@2026")
 
 
 # ─── Dashboard HTML ────────────────────────────────────────────────────────────
@@ -558,9 +562,34 @@ def citizen_shelters():
     return render_template("shelters.html")
 
 
+@app.route("/admin/login", methods=["GET", "POST"])
+def admin_login():
+    """Admin login page."""
+    if session.get("admin_logged_in"):
+        return redirect(url_for("admin_panel"))
+    error = None
+    if request.method == "POST":
+        username = (request.form.get("username") or "").strip()
+        password = request.form.get("password") or ""
+        if username == ADMIN_USERNAME and password == ADMIN_PASSWORD:
+            session["admin_logged_in"] = True
+            return redirect(url_for("admin_panel"))
+        error = "Invalid admin username or password."
+    return render_template("admin_login.html", error=error)
+
+
+@app.route("/admin/logout")
+def admin_logout():
+    """Clear admin session."""
+    session.pop("admin_logged_in", None)
+    return redirect(url_for("admin_login"))
+
+
 @app.route("/admin")
 def admin_panel():
     """Admin Panel: Satellite GIS, Multi-Temporal Lab, Ingestion, Archive & SOS Dispatch."""
+    if not session.get("admin_logged_in"):
+        return redirect(url_for("admin_login"))
     try:
         return render_template("index.html")
     except Exception:
@@ -1253,7 +1282,9 @@ def create_citizen_emergency():
 
 @app.route("/api/citizen/emergency/<report_id>", methods=["PATCH", "DELETE"])
 def update_citizen_emergency(report_id):
-    """Update emergency status (Active / Dispatched / Resolved) or delete."""
+    """Update emergency status (Active / Dispatched / Resolved) or delete (Admin only)."""
+    if not session.get("admin_logged_in"):
+        return jsonify({"success": False, "error": "Admin login required."}), 401
     data = _load_citizen_store()
     if request.method == "DELETE":
         data["emergencies"] = [r for r in data["emergencies"] if r.get("id") != report_id]
@@ -1323,7 +1354,9 @@ def create_citizen_shelter():
 
 @app.route("/api/citizen/shelter/<shelter_id>", methods=["DELETE"])
 def delete_citizen_shelter(shelter_id):
-    """Delete a marked shelter."""
+    """Delete a marked shelter (Admin only)."""
+    if not session.get("admin_logged_in"):
+        return jsonify({"success": False, "error": "Admin login required."}), 401
     data = _load_citizen_store()
     data["shelters"] = [s for s in data["shelters"] if s.get("id") != shelter_id]
     _save_citizen_store(data)
