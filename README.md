@@ -1,3 +1,13 @@
+---
+title: HydroScan
+emoji: 🌊
+colorFrom: teal
+colorTo: green
+sdk: docker
+app_port: 7860
+pinned: false
+---
+
 # 🌊 HydroScan — Satellite Flood Intelligence & Citizen Rescue Portal
 
 > **See through storms. Respond faster, together.**  

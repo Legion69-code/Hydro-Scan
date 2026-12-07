@@ -32,6 +32,7 @@ folium>=0.14.0            # Leaflet maps in Python
 # Web Framework
 Flask>=3.0.0
 Flask-SQLAlchemy>=3.0.0
+gunicorn>=21.2.0
 psycopg2-binary>=2.9.0    # PostgreSQL driver
 
 # Reports & Alerts
