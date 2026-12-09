@@ -1160,7 +1160,105 @@ def _citizen_store_path() -> Path:
     return out_dir / "citizen_hub.json"
 
 
+def _seed_shelters_list() -> list:
+    now_str = datetime.now().strftime("%Y-%m-%d %H:%M")
+    return [
+        {
+            "id": "sh_assam_1",
+            "name": "Majuli Govt. Higher Secondary School",
+            "category": "School",
+            "lat": 26.9520,
+            "lon": 94.1650,
+            "capacity": 450,
+            "facilities": ["Medical Aid", "Food & Water", "Elevated Ground"],
+            "status": "Open",
+            "created_at": now_str,
+        },
+        {
+            "id": "sh_assam_2",
+            "name": "Jorhat Engineering College Relief Campus",
+            "category": "College",
+            "lat": 26.7465,
+            "lon": 94.2480,
+            "capacity": 850,
+            "facilities": ["Medical Aid", "Food & Water", "Power Backup", "Rescue Boat"],
+            "status": "Open",
+            "created_at": now_str,
+        },
+        {
+            "id": "sh_bihar_1",
+            "name": "Saharsa Zila School Evacuation Center",
+            "category": "School",
+            "lat": 25.8835,
+            "lon": 86.6006,
+            "capacity": 600,
+            "facilities": ["Medical Aid", "Food & Water"],
+            "status": "Open",
+            "created_at": now_str,
+        },
+        {
+            "id": "sh_kerala_1",
+            "name": "Aluva Union Christian College Safe Camp",
+            "category": "College",
+            "lat": 10.1258,
+            "lon": 76.3340,
+            "capacity": 700,
+            "facilities": ["Medical Aid", "Food & Water", "Power Backup"],
+            "status": "Open",
+            "created_at": now_str,
+        },
+    ]
+
+
+def _get_pg_conn():
+    db_url = (os.environ.get("DATABASE_URL") or "").strip()
+    if not db_url:
+        return None
+    if db_url.startswith("postgres://"):
+        db_url = "postgresql://" + db_url[len("postgres://"):]
+    import psycopg2
+    conn = psycopg2.connect(db_url)
+    with conn.cursor() as cur:
+        cur.execute("""
+            CREATE TABLE IF NOT EXISTS citizen_emergencies (
+                id TEXT PRIMARY KEY,
+                payload JSONB NOT NULL,
+                created_seq BIGSERIAL
+            );
+            CREATE TABLE IF NOT EXISTS citizen_shelters (
+                id TEXT PRIMARY KEY,
+                payload JSONB NOT NULL,
+                created_seq BIGSERIAL
+            );
+        """)
+    conn.commit()
+    return conn
+
+
 def _load_citizen_store() -> dict:
+    try:
+        conn = _get_pg_conn()
+        if conn is not None:
+            try:
+                with conn.cursor() as cur:
+                    cur.execute("SELECT payload FROM citizen_emergencies ORDER BY created_seq DESC")
+                    emergencies = [row[0] for row in cur.fetchall()]
+                    cur.execute("SELECT payload FROM citizen_shelters ORDER BY created_seq DESC")
+                    shelters = [row[0] for row in cur.fetchall()]
+                    if not shelters:
+                        shelters = _seed_shelters_list()
+                        for s in shelters:
+                            cur.execute(
+                                "INSERT INTO citizen_shelters (id, payload) VALUES (%s, %s) ON CONFLICT (id) DO NOTHING",
+                                (s["id"], json.dumps(s)),
+                            )
+                        conn.commit()
+                return {"emergencies": emergencies, "shelters": shelters}
+            finally:
+                conn.close()
+    except Exception:
+        pass
+
     store_path = _citizen_store_path()
     if store_path.exists():
         try:
@@ -1173,61 +1271,36 @@ def _load_citizen_store() -> dict:
         except Exception:
             pass
 
-    # Seed realistic initial safe shelters (schools & colleges near flood-prone basins)
-    seed_data = {
-        "emergencies": [],
-        "shelters": [
-            {
-                "id": "sh_assam_1",
-                "name": "Majuli Govt. Higher Secondary School",
-                "category": "School",
-                "lat": 26.9520,
-                "lon": 94.1650,
-                "capacity": 450,
-                "facilities": ["Medical Aid", "Food & Water", "Elevated Ground"],
-                "status": "Open",
-                "created_at": datetime.now().strftime("%Y-%m-%d %H:%M"),
-            },
-            {
-                "id": "sh_assam_2",
-                "name": "Jorhat Engineering College Relief Campus",
-                "category": "College",
-                "lat": 26.7465,
-                "lon": 94.2480,
-                "capacity": 850,
-                "facilities": ["Medical Aid", "Food & Water", "Power Backup", "Rescue Boat"],
-                "status": "Open",
-                "created_at": datetime.now().strftime("%Y-%m-%d %H:%M"),
-            },
-            {
-                "id": "sh_bihar_1",
-                "name": "Saharsa Zila School Evacuation Center",
-                "category": "School",
-                "lat": 25.8835,
-                "lon": 86.6006,
-                "capacity": 600,
-                "facilities": ["Medical Aid", "Food & Water"],
-                "status": "Open",
-                "created_at": datetime.now().strftime("%Y-%m-%d %H:%M"),
-            },
-            {
-                "id": "sh_kerala_1",
-                "name": "Aluva Union Christian College Safe Camp",
-                "category": "College",
-                "lat": 10.1258,
-                "lon": 76.3340,
-                "capacity": 700,
-                "facilities": ["Medical Aid", "Food & Water", "Power Backup"],
-                "status": "Open",
-                "created_at": datetime.now().strftime("%Y-%m-%d %H:%M"),
-            },
-        ],
-    }
+    seed_data = {"emergencies": [], "shelters": _seed_shelters_list()}
     _save_citizen_store(seed_data)
     return seed_data
 
 
 def _save_citizen_store(data: dict) -> None:
+    try:
+        conn = _get_pg_conn()
+        if conn is not None:
+            try:
+                with conn.cursor() as cur:
+                    cur.execute("DELETE FROM citizen_emergencies")
+                    for r in reversed(data.get("emergencies", [])):
+                        cur.execute(
+                            "INSERT INTO citizen_emergencies (id, payload) VALUES (%s, %s)",
+                            (r["id"], json.dumps(r)),
+                        )
+                    cur.execute("DELETE FROM citizen_shelters")
+                    for s in reversed(data.get("shelters", [])):
+                        cur.execute(
+                            "INSERT INTO citizen_shelters (id, payload) VALUES (%s, %s)",
+                            (s["id"], json.dumps(s)),
+                        )
+                conn.commit()
+                return
+            finally:
+                conn.close()
+    except Exception:
+        pass
+
     store_path = _citizen_store_path()
     with open(store_path, "w", encoding="utf-8") as f:
         json.dump(data, f, indent=2)
@@ -1238,6 +1311,54 @@ def get_citizen_data():
     """Return all citizen emergency SOS reports and marked safe shelters."""
     data = _load_citizen_store()
     return jsonify({"success": True, **data})
+
+
+@app.route("/api/citizen/emergency/track", methods=["GET"])
+def track_citizen_emergency():
+    """Track citizen SOS status by SOS ID or phone number."""
+    q = (request.args.get("q") or "").strip().lower()
+    if not q:
+        return jsonify({"success": False, "error": "Enter your SOS ID or phone number."}), 400
+    data = _load_citizen_store()
+    matches = [
+        r for r in data.get("emergencies", [])
+        if q == str(r.get("id", "")).lower()
+        or (r.get("phone") and q in str(r.get("phone", "")).lower())
+    ]
+    return jsonify({"success": True, "matches": matches})
+
+
+@app.route("/api/citizen/emergency/export", methods=["GET"])
+def export_citizen_emergencies_csv():
+    """Export all citizen SOS reports as CSV (Admin only)."""
+    if not session.get("admin_logged_in"):
+        return jsonify({"success": False, "error": "Admin login required."}), 401
+    import csv
+    import io
+    from flask import Response
+
+    data = _load_citizen_store()
+    output = io.StringIO()
+    writer = csv.writer(output)
+    writer.writerow(["id", "type", "status", "name", "phone", "people_count", "lat", "lon", "notes", "created_at"])
+    for r in data.get("emergencies", []):
+        writer.writerow([
+            r.get("id", ""),
+            r.get("type", ""),
+            r.get("status", ""),
+            r.get("name", ""),
+            r.get("phone", ""),
+            r.get("people_count", 1),
+            r.get("lat", ""),
+            r.get("lon", ""),
+            r.get("notes", ""),
+            r.get("created_at", ""),
+        ])
+    return Response(
+        output.getvalue(),
+        mimetype="text/csv",
+        headers={"Content-Disposition": "attachment; filename=citizen_sos_reports.csv"},
+    )
 
 
 @app.route("/api/citizen/emergency", methods=["POST"])
