@@ -601,6 +601,17 @@ def health_check():
     return jsonify({"ok": True, "cwd": os.getcwd(), "templates": tpls})
 
 
+@app.errorhandler(Exception)
+def handle_unexpected_error(err):
+    """Log and surface exact traceback for debugging 500 errors."""
+    from werkzeug.exceptions import HTTPException
+    if isinstance(err, HTTPException):
+        return err
+    tb = traceback.format_exc()
+    print(tb, flush=True)
+    return f"<h2>Internal Server Error</h2><pre>{tb}</pre>", 500
+
+
 @app.route("/api/sample_geotiff")
 def get_sample_geotiff():
     """Serve a sample flood mask GeoTIFF for easy testing without manual downloads."""
