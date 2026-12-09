@@ -590,10 +590,15 @@ def admin_panel():
     """Admin Panel: Satellite GIS, Multi-Temporal Lab, Ingestion, Archive & SOS Dispatch."""
     if not session.get("admin_logged_in"):
         return redirect(url_for("admin_login"))
-    try:
-        return render_template("index.html")
-    except Exception:
-        return DASHBOARD_HTML
+    return render_template("index.html")
+
+
+@app.route("/api/health")
+def health_check():
+    """Lightweight health & template diagnostic endpoint."""
+    tpl_dir = Path(__file__).resolve().parent / "templates"
+    tpls = sorted(p.name for p in tpl_dir.glob("*.html")) if tpl_dir.exists() else []
+    return jsonify({"ok": True, "cwd": os.getcwd(), "templates": tpls})
 
 
 @app.route("/api/sample_geotiff")
