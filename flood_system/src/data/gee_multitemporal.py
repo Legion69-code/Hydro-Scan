@@ -56,7 +56,7 @@ def check_sensor_availability(bbox: list, start_date: str, end_date: str, retry_
             "limit": 15
         }
         try:
-            res = requests.post(STAC_API_URL, json=payload, timeout=12)
+            res = requests.post(STAC_API_URL, json=payload, timeout=5)
             if res.status_code == 200:
                 return res.json().get("features", [])
         except Exception as e:
@@ -176,9 +176,16 @@ def analyze_multitemporal_availability(bbox: list, before_dates, during_dates, a
     d_dates = normalize_dates(during_dates) or ["2024-07-01", "2024-07-20"]
     a_dates = normalize_dates(after_dates)
 
-    res_before = check_sensor_availability(bbox, b_dates[0], b_dates[1])
-    res_during = check_sensor_availability(bbox, d_dates[0], d_dates[1])
-    res_after = check_sensor_availability(bbox, a_dates[0], a_dates[1]) if a_dates else None
+    from concurrent.futures import ThreadPoolExecutor
+
+    with ThreadPoolExecutor(max_workers=3) as pool:
+        f_before = pool.submit(check_sensor_availability, bbox, b_dates[0], b_dates[1])
+        f_during = pool.submit(check_sensor_availability, bbox, d_dates[0], d_dates[1])
+        f_after = pool.submit(check_sensor_availability, bbox, a_dates[0], a_dates[1]) if a_dates else None
+
+        res_before = f_before.result()
+        res_during = f_during.result()
+        res_after = f_after.result() if f_after else None
 
     all_have_data = (res_before["status"] != "NO_DATA") and (res_during["status"] != "NO_DATA")
     is_ongoing = after_dates is None or (res_after and res_after["status"] == "NO_DATA")
@@ -377,7 +384,7 @@ def resolve_multitemporal_raster_and_lc(bbox: list, aoi_name: str, event_id: str
     lc_path = out_lc_dir / f"lc_{event_id}.tif"
     mask_path = out_mask_dir / f"{event_id}_mask.tif"
 
-    w, h = 512, 512
+    w, h = 256, 256
     esa_to_proj = {
         10: 3, 20: 3, 30: 5, 40: 2, 50: 1,
         60: 5, 70: 0, 80: 4, 90: 4, 95: 3, 100: 5,
