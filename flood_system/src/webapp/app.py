@@ -920,7 +920,7 @@ def get_gee_script():
     """Generate GEE JavaScript code for given coordinates and dates."""
     from src.data.gee_exporter import generate_gee_javascript
     data = request.get_json(silent=True) or {}
-    bbox = data.get("bbox", [85.0, 25.0, 85.5, 25.5])
+    bbox = data.get("bbox", [86.5, 25.5, 87.1, 26.0])
     date_start = data.get("date_start", "2024-07-01")
     date_end = data.get("date_end", "2024-07-20")
     mode = data.get("mode", "image")
@@ -934,7 +934,7 @@ def fetch_gee_image():
     """Directly fetch a cropped GeoTIFF using GEE Python API if authenticated."""
     from src.data.gee_exporter import fetch_via_gee_python
     data = request.get_json(silent=True) or {}
-    bbox = data.get("bbox", [85.0, 25.0, 85.5, 25.5])
+    bbox = data.get("bbox", [86.5, 25.5, 87.1, 26.0])
     date_start = data.get("date_start", "2024-07-01")
     date_end = data.get("date_end", "2024-07-20")
     mode = data.get("mode", "image")
@@ -1004,7 +1004,7 @@ def check_multitemporal_availability():
     try:
         from src.data.gee_multitemporal import analyze_multitemporal_availability
         data = request.get_json(silent=True) or {}
-        bbox = data.get("bbox", [85.0, 25.0, 85.5, 25.5])
+        bbox = data.get("bbox", [86.5, 25.5, 87.1, 26.0])
         before = data.get("before", ["2024-06-01", "2024-06-30"])
         during = data.get("during", ["2024-07-01", "2024-07-20"])
         after = data.get("after") or None
@@ -1025,7 +1025,7 @@ def get_multitemporal_script():
     try:
         from src.data.gee_multitemporal import generate_multitemporal_gee_javascript
         data = request.get_json(silent=True) or {}
-        bbox = data.get("bbox", [85.0, 25.0, 85.5, 25.5])
+        bbox = data.get("bbox", [86.5, 25.5, 87.1, 26.0])
         before = data.get("before", ["2024-06-01", "2024-06-30"])
         during = data.get("during", ["2024-07-01", "2024-07-20"])
         after = data.get("after") or None
@@ -1052,7 +1052,7 @@ def run_multitemporal_pipeline():
     try:
         from src.data.gee_multitemporal import analyze_multitemporal_availability, run_multitemporal_analysis
         data = request.get_json(silent=True) or {}
-        bbox = data.get("bbox", [85.0, 25.0, 85.5, 25.5])
+        bbox = data.get("bbox", [86.5, 25.5, 87.1, 26.0])
         before = data.get("before", ["2024-06-01", "2024-06-30"])
         during = data.get("during", ["2024-07-01", "2024-07-20"])
         after = data.get("after") or None

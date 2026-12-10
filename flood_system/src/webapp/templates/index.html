@@ -1337,10 +1337,12 @@
             <div style="margin-bottom:12px;">
               <label style="font-size:11px;color:var(--text-secondary);display:block;margin-bottom:4px;">Pre-configured Benchmark Basins</label>
               <select id="mtPresetSelect" class="form-control" onchange="applyMtPreset(this.value)">
-                <option value="bihar" selected>Bihar (Koshi River Basin) [85.0, 25.0, 85.5, 25.5]</option>
+                <option value="bihar" selected>Bihar (Koshi River Basin) [86.5, 25.5, 87.1, 26.0]</option>
                 <option value="assam">Assam (Brahmaputra Valley) [93.8, 26.8, 94.4, 27.2]</option>
                 <option value="kerala">Kerala (Periyar Basin) [76.2, 10.0, 76.6, 10.3]</option>
                 <option value="odisha">Odisha (Mahanadi Delta) [85.6, 19.9, 86.4, 20.5]</option>
+                <option value="bengal">West Bengal (Hooghly / Sundarbans) [88.1, 21.8, 88.7, 22.35]</option>
+                <option value="gujarat">Gujarat (Narmada / Bharuch) [72.8, 21.55, 73.35, 21.95]</option>
                 <option value="custom">-- Custom Bounding Box --</option>
               </select>
             </div>
@@ -1348,19 +1350,19 @@
             <div style="display:grid;grid-template-columns:repeat(4, 1fr);gap:6px;margin-bottom:16px;">
               <div>
                 <label style="font-size:10px;color:var(--text-muted)">Min Lon</label>
-                <input type="number" id="mtMinLon" class="form-control" value="85.00" step="0.01">
+                <input type="number" id="mtMinLon" class="form-control" value="86.50" step="0.01">
               </div>
               <div>
                 <label style="font-size:10px;color:var(--text-muted)">Min Lat</label>
-                <input type="number" id="mtMinLat" class="form-control" value="25.00" step="0.01">
+                <input type="number" id="mtMinLat" class="form-control" value="25.50" step="0.01">
               </div>
               <div>
                 <label style="font-size:10px;color:var(--text-muted)">Max Lon</label>
-                <input type="number" id="mtMaxLon" class="form-control" value="85.50" step="0.01">
+                <input type="number" id="mtMaxLon" class="form-control" value="87.10" step="0.01">
               </div>
               <div>
                 <label style="font-size:10px;color:var(--text-muted)">Max Lat</label>
-                <input type="number" id="mtMaxLat" class="form-control" value="25.50" step="0.01">
+                <input type="number" id="mtMaxLat" class="form-control" value="26.00" step="0.01">
               </div>
             </div>
 
@@ -2434,7 +2436,7 @@
     const MT_PRESETS = {
       bihar: {
         name: "Bihar (Koshi River Basin)",
-        bbox: [85.00, 25.00, 85.50, 25.50],
+        bbox: [86.50, 25.50, 87.10, 26.00],
         before: ["2024-06-01", "2024-06-25"],
         during: ["2024-07-01", "2024-07-20"],
         after:  ["2024-08-01", "2024-08-20"]
@@ -2459,6 +2461,20 @@
         before: ["2022-07-15", "2022-08-05"],
         during: ["2022-08-10", "2022-08-25"],
         after:  ["2022-09-01", "2022-09-20"]
+      },
+      bengal: {
+        name: "West Bengal (Hooghly / Sundarbans)",
+        bbox: [88.10, 21.80, 88.70, 22.35],
+        before: ["2024-06-15", "2024-07-05"],
+        during: ["2024-08-01", "2024-08-25"],
+        after:  ["2024-09-05", "2024-09-25"]
+      },
+      gujarat: {
+        name: "Gujarat (Narmada / Bharuch)",
+        bbox: [72.80, 21.55, 73.35, 21.95],
+        before: ["2024-07-01", "2024-07-25"],
+        during: ["2024-08-20", "2024-09-10"],
+        after:  ["2024-09-20", "2024-10-10"]
       }
     };
 

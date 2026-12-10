@@ -490,7 +490,7 @@ def run_multitemporal_analysis(
     4. Generates an interactive 4-layer multi-temporal Leaflet cartography map.
     5. Saves formal PDF dossier and catalog assessment records.
     """
-    bbox = bbox or [85.0, 25.0, 85.5, 25.5]
+    bbox = bbox or [86.5, 25.5, 87.1, 26.0]
     b_dates = normalize_dates(before_dates) or ["2024-06-01", "2024-06-25"]
     d_dates = normalize_dates(during_dates) or ["2024-07-01", "2024-07-20"]
     a_dates = normalize_dates(after_dates)
@@ -680,7 +680,7 @@ def simulate_multitemporal_koshi_benchmark(event_id: str = None) -> dict:
     with certified Bihar Koshi Basin baseline parameters.
     """
     return run_multitemporal_analysis(
-        bbox=[85.0, 25.0, 85.5, 25.5],
+        bbox=[86.5, 25.5, 87.1, 26.0],
         before_dates=["2024-06-01", "2024-06-25"],
         during_dates=["2024-07-01", "2024-07-20"],
         after_dates=["2024-08-01", "2024-08-20"],
