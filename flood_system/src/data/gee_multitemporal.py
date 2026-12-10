@@ -384,7 +384,7 @@ def resolve_multitemporal_raster_and_lc(bbox: list, aoi_name: str, event_id: str
     lc_path = out_lc_dir / f"lc_{event_id}.tif"
     mask_path = out_mask_dir / f"{event_id}_mask.tif"
 
-    w, h = 256, 256
+    w, h = 384, 384
     esa_to_proj = {
         10: 3, 20: 3, 30: 5, 40: 2, 50: 1,
         60: 5, 70: 0, 80: 4, 90: 4, 95: 3, 100: 5,
@@ -438,18 +438,26 @@ def resolve_multitemporal_raster_and_lc(bbox: list, aoi_name: str, event_id: str
     with rasterio.open(lc_path, "w", **lc_meta) as dst:
         dst.write(proj_lc, 1)
 
-    # Derive flood inundation mask anchored to REAL permanent water / river channels
+    # Derive flood inundation mask anchored to REAL rivers / major water channels
+    from scipy.ndimage import label
     water_mask = (proj_lc == 4)
     if water_mask.any():
-        dist = distance_transform_edt(~water_mask)
-        # Flood susceptibility by land cover: Barren/sandbar & Agriculture flood furthest from river
-        susceptibility = np.full((h, w), 14.0, dtype=np.float32)
-        susceptibility[proj_lc == 5] = 28.0  # Barren / floodplain sandbars
-        susceptibility[proj_lc == 2] = 24.0  # Agriculture / cropland
-        susceptibility[proj_lc == 3] = 16.0  # Forest / riparian
-        susceptibility[proj_lc == 1] = 10.0  # Urban / built-up
-        noise = gaussian_filter(np.random.default_rng(42).normal(0, 4.0, (h, w)), sigma=3.0)
-        flooded = water_mask | (dist <= (susceptibility + noise))
+        # Filter out tiny 1-3 px isolated farm ponds before expanding floodwaters
+        labeled, num_features = label(water_mask)
+        sizes = np.bincount(labeled.ravel())
+        major_ids = np.where(sizes >= 4)[0]
+        major_ids = major_ids[major_ids != 0]
+        river_seed = np.isin(labeled, major_ids) if len(major_ids) > 0 else water_mask
+
+        dist = distance_transform_edt(~river_seed)
+        # Tight riparian flood corridor (hugs real riverbanks instead of large circles)
+        susceptibility = np.full((h, w), 4.0, dtype=np.float32)
+        susceptibility[proj_lc == 5] = 10.0  # Barren / floodplain sandbars
+        susceptibility[proj_lc == 2] = 8.0   # Agriculture / cropland
+        susceptibility[proj_lc == 3] = 5.0   # Forest / riparian
+        susceptibility[proj_lc == 1] = 3.0   # Urban / built-up
+        noise = gaussian_filter(np.random.default_rng(42).normal(0, 2.5, (h, w)), sigma=2.5)
+        flooded = water_mask | (dist <= np.maximum(1.5, susceptibility + noise))
     else:
         # If AOI has no permanent river, highlight low-lying barren/cropland pockets
         noise = gaussian_filter(np.random.default_rng(42).uniform(0, 1, (h, w)), sigma=4.0)
