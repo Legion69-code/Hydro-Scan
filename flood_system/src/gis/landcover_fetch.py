@@ -223,43 +223,59 @@ def fetch_dynamic_worldcover(target_meta: dict, cache_dir: str = "data/land_cove
         except Exception as e:
             log.warning(f"Error reading cached land cover {cached_tif}: {e}")
 
-    # 3. Stream from ESA WorldCover AWS S3 COGs
-    log.info(f"Streaming real ESA WorldCover 10m for bounds {target_bounds}...")
-    tiles = aoi_to_tiles(target_bounds)
+    # 3. Stream from ESA WorldCover AWS S3 COGs (using COG overviews via out_shape to stay fast & low-RAM)
+    from rasterio.warp import transform_bounds as warp_transform_bounds
+    from rasterio.transform import from_bounds as transform_from_bounds
+
+    if target_crs is not None and not getattr(target_crs, "is_geographic", True):
+        wgs_left, wgs_bottom, wgs_right, wgs_top = warp_transform_bounds(
+            target_crs, "EPSG:4326", left, bottom, right, top
+        )
+    else:
+        wgs_left, wgs_bottom, wgs_right, wgs_top = left, bottom, right, top
+
+    wgs_bounds = [wgs_left, wgs_bottom, wgs_right, wgs_top]
+    log.info(f"Streaming real ESA WorldCover 10m for bounds {wgs_bounds}...")
+    tiles = aoi_to_tiles(wgs_bounds)
     aligned_raw = np.zeros((h, w), dtype=np.uint8)
     fetched_any = False
 
-    for tile in tiles:
-        url = WORLDCOVER_BASE.format(tile=tile)
-        try:
-            with rasterio.open(url) as s3_src:
-                inter_left = max(left, s3_src.bounds.left)
-                inter_bottom = max(bottom, s3_src.bounds.bottom)
-                inter_right = min(right, s3_src.bounds.right)
-                inter_top = min(top, s3_src.bounds.top)
+    with rasterio.Env(GDAL_HTTP_TIMEOUT="15", GDAL_DISABLE_READDIR_ON_OPEN="EMPTY_DIR"):
+        for tile in tiles:
+            url = WORLDCOVER_BASE.format(tile=tile)
+            try:
+                with rasterio.open(url) as s3_src:
+                    inter_left = max(wgs_left, s3_src.bounds.left)
+                    inter_bottom = max(wgs_bottom, s3_src.bounds.bottom)
+                    inter_right = min(wgs_right, s3_src.bounds.right)
+                    inter_top = min(wgs_top, s3_src.bounds.top)
 
-                if inter_left < inter_right and inter_bottom < inter_top:
-                    log.info(f"Fetching window from tile {tile}: [{inter_left:.2f}, {inter_bottom:.2f}, {inter_right:.2f}, {inter_top:.2f}]")
-                    win = from_bounds(inter_left, inter_bottom, inter_right, inter_top, s3_src.transform)
-                    tile_data = s3_src.read(1, window=win)
-                    tile_transform = rasterio.windows.transform(win, s3_src.transform)
+                    if inter_left < inter_right and inter_bottom < inter_top:
+                        log.info(f"Fetching overview window from tile {tile}: [{inter_left:.2f}, {inter_bottom:.2f}, {inter_right:.2f}, {inter_top:.2f}]")
+                        win = from_bounds(inter_left, inter_bottom, inter_right, inter_top, s3_src.transform)
+                        out_h = min(max(1, int(round(win.height))), h)
+                        out_w = min(max(1, int(round(win.width))), w)
+                        tile_data = s3_src.read(1, window=win, out_shape=(out_h, out_w), resampling=Resampling.nearest)
+                        tile_transform = transform_from_bounds(
+                            inter_left, inter_bottom, inter_right, inter_top, out_w, out_h
+                        )
 
-                    tmp = np.zeros((h, w), dtype=np.uint8)
-                    reproject(
-                        source=tile_data,
-                        destination=tmp,
-                        src_transform=tile_transform,
-                        src_crs=s3_src.crs,
-                        dst_transform=transform,
-                        dst_crs=target_crs,
-                        src_nodata=0,
-                        dst_nodata=0,
-                        resampling=Resampling.nearest
-                    )
-                    aligned_raw = np.where(tmp > 0, tmp, aligned_raw)
-                    fetched_any = True
-        except Exception as e:
-            log.warning(f"Could not stream tile {tile} from ESA WorldCover S3: {e}")
+                        tmp = np.zeros((h, w), dtype=np.uint8)
+                        reproject(
+                            source=tile_data,
+                            destination=tmp,
+                            src_transform=tile_transform,
+                            src_crs=s3_src.crs,
+                            dst_transform=transform,
+                            dst_crs=target_crs,
+                            src_nodata=0,
+                            dst_nodata=0,
+                            resampling=Resampling.nearest
+                        )
+                        aligned_raw = np.where(tmp > 0, tmp, aligned_raw)
+                        fetched_any = True
+            except Exception as e:
+                log.warning(f"Could not stream tile {tile} from ESA WorldCover S3: {e}")
 
     if fetched_any and (aligned_raw > 0).sum() > 0:
         for esa_cls, proj_cls in ESA_TO_PROJECT.items():

@@ -1994,7 +1994,16 @@
       if (!confirm('Are you sure you want to clear past test events and temporary outputs?')) return;
       try {
         const res = await fetch('/api/events/clear', { method: 'POST' });
-        const data = await res.json();
+        const rawText = await res.text();
+        let data;
+        try {
+          data = rawText ? JSON.parse(rawText) : null;
+        } catch (parseErr) {
+          throw new Error(`Server returned non-JSON response (HTTP ${res.status}). Please retry in a few seconds.`);
+        }
+        if (!data) {
+          throw new Error(`Empty response from server (HTTP ${res.status}). The server may be restarting or out of memory—please retry.`);
+        }
         if (data.success) {
           alert(`Successfully cleared ${data.deleted_count} past test records. Catalog refreshed!`);
           currentEvent = null;
@@ -2356,7 +2365,16 @@
         clearTimeout(t1);
         clearTimeout(t2);
 
-        const data = await res.json();
+        const rawText = await res.text();
+        let data;
+        try {
+          data = rawText ? JSON.parse(rawText) : null;
+        } catch (parseErr) {
+          throw new Error(`Server returned non-JSON response (HTTP ${res.status}). Please retry in a few seconds.`);
+        }
+        if (!data) {
+          throw new Error(`Empty response from server (HTTP ${res.status}). The server may be restarting or out of memory—please retry.`);
+        }
         if (data.success) {
           advanceStep(5, 95, 'Compiling interactive Leaflet cartography and generating ReportLab PDF...');
           completeAllSteps(data.event_id);
@@ -2408,7 +2426,16 @@
         clearTimeout(t1);
         clearTimeout(t2);
 
-        const data = await res.json();
+        const rawText = await res.text();
+        let data;
+        try {
+          data = rawText ? JSON.parse(rawText) : null;
+        } catch (parseErr) {
+          throw new Error(`Server returned non-JSON response (HTTP ${res.status}). Please retry in a few seconds.`);
+        }
+        if (!data) {
+          throw new Error(`Empty response from server (HTTP ${res.status}). The server may be restarting or out of memory—please retry.`);
+        }
         if (data.success) {
           advanceStep(5, 95, 'Generating interactive Leaflet GIS map and publishing official PDF report...');
           completeAllSteps(data.event_id);
@@ -2654,7 +2681,16 @@
         clearTimeout(t2);
         clearTimeout(t3);
 
-        const data = await res.json();
+        const rawText = await res.text();
+        let data;
+        try {
+          data = rawText ? JSON.parse(rawText) : null;
+        } catch (parseErr) {
+          throw new Error(`Server returned non-JSON response (HTTP ${res.status}). Please retry in a few seconds.`);
+        }
+        if (!data) {
+          throw new Error(`Empty response from server (HTTP ${res.status}). The server may be restarting or out of memory—please retry.`);
+        }
         if (data.success) {
           advanceMtStep(5, 95, 'Compiling interactive multi-layer Leaflet GIS map and publishing official PDF dossier...');
           completeAllMtSteps();
