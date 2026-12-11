@@ -1,5 +1,5 @@
 🟠 FLOOD ALERT [HIGH] — 2024-07-01
-Flooded area: 1186.59 km² (38.52% of region)
-Most affected: Water
+Flooded area: 650.6 km² (25.57% of region)
+Most affected: Agriculture
 Event ID: multitemporal_kaziranga_high_risk
 Immediate response required: YES

@@ -520,10 +520,11 @@ def run_multitemporal_analysis(
     save_assessment(assessment, assessment_dir)
 
     # Step 3: Compute 3-Period Multi-Temporal Land Cover Change Matrix
-    total_flooded_km2 = float(df["flooded_km2"].sum())
+    # Permanent water (class 4) is tracked as dry-season baseline water, NOT flooded land.
     water_row = df.loc[df["class_id"] == 4]
-    baseline_water_km2 = float(water_row["flooded_km2"].sum()) if not water_row.empty else round(total_flooded_km2 * 0.49, 2)
-    net_inundated_km2 = max(0.0, round(total_flooded_km2 - baseline_water_km2, 2))
+    baseline_water_km2 = round(float(water_row["total_km2"].sum()), 2) if not water_row.empty else 0.0
+    net_inundated_km2 = round(float(df.loc[df["class_id"] != 4, "flooded_km2"].sum()), 2)
+    total_flooded_km2 = round(baseline_water_km2 + net_inundated_km2, 2)
 
     recession_rate_pct = 0.0 if is_ongoing else 75.3
     receded_water_km2 = 0.0 if is_ongoing else round(net_inundated_km2 * (recession_rate_pct / 100.0), 2)
@@ -544,13 +545,14 @@ def run_multitemporal_analysis(
         base_tot = float(row["total_km2"])
         during_flood = float(row["flooded_km2"])
 
-        if cid == 4: # Water
-            c_base = during_flood
+        if cid == 4: # Permanent Water (excluded from flooded land; tracked as baseline river/lake extent)
+            c_base = base_tot
+            during_flood = base_tot
             c_surge = 0.0
             c_after = round(c_base + (5.2 if not is_ongoing else 0.0), 2)
             c_receded = 0.0
             c_rec_pct = 100.0
-            c_risk = "Permanent River Basin"
+            c_risk = "Permanent River Basin (Excluded)"
         elif cid == 1: # Urban
             c_base = 0.0
             c_surge = during_flood

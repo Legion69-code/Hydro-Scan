@@ -1,22 +1,16 @@
 {
   "event_id": "multitemporal_kaziranga_high_risk",
   "event_date": "2024-07-01",
-  "assessment_time": "2026-12-11T10:04:00.556192",
+  "assessment_time": "2026-12-11T22:08:50.317549",
   "overall_risk": "High",
-  "total_flood_km2": 1186.59,
-  "total_area_km2": 3080.25,
-  "overall_flood_pct": 38.52,
-  "most_affected_class": "Water",
-  "most_affected_km2": 535.9981,
+  "total_flood_km2": 650.6,
+  "total_area_km2": 2544.25,
+  "permanent_water_km2": 536.0,
+  "permanent_water_excluded": true,
+  "overall_flood_pct": 25.57,
+  "most_affected_class": "Agriculture",
+  "most_affected_km2": 324.139,
   "category_breakdown": [
-    {
-      "class_name": "Water",
-      "total_km2": 535.9981,
-      "flooded_km2": 535.9981,
-      "flood_pct": 100.0,
-      "risk_level": "Critical",
-      "severity_score_norm": 75.6
-    },
     {
       "class_name": "Agriculture",
       "total_km2": 980.3758,
@@ -52,6 +46,14 @@
     {
       "class_name": "Unknown",
       "total_km2": 0.0,
+      "flooded_km2": 0.0,
+      "flood_pct": 0.0,
+      "risk_level": "Low",
+      "severity_score_norm": 0.0
+    },
+    {
+      "class_name": "Water",
+      "total_km2": 535.9981,
       "flooded_km2": 0.0,
       "flood_pct": 0.0,
       "risk_level": "Low",

@@ -123,10 +123,17 @@ def overlay_analysis(flood_mask, land_cover, transform, class_map) -> pd.DataFra
         class_id    = int(class_id)
         lc_mask     = (land_cover == class_id)
         total_px    = int(lc_mask.sum())
-        flooded_px  = int((lc_mask & (flood_mask == 1)).sum())
+        # Permanent water bodies (class 4: rivers/lakes/wetlands) are already water,
+        # not newly flooded land — exclude them from flooded area & percentage.
+        if class_id == 4 or str(class_name).lower() == "water":
+            flooded_px  = 0
+            flooded_km2 = 0.0
+            flood_pct   = 0.0
+        else:
+            flooded_px  = int((lc_mask & (flood_mask == 1)).sum())
+            flooded_km2 = round(flooded_px * px_area, 4)
+            flood_pct   = round((flooded_px / total_px * 100) if total_px > 0 else 0, 2)
         total_km2   = round(total_px  * px_area, 4)
-        flooded_km2 = round(flooded_px * px_area, 4)
-        flood_pct   = round((flooded_px / total_px * 100) if total_px > 0 else 0, 2)
         rows.append({
             "class_id":    class_id,
             "class_name":  class_name,
@@ -190,10 +197,11 @@ def vectorise_flood_mask(flood_mask, meta, land_cover=None, class_map=None, colo
     risk_levels = []
 
     if vec_lc is not None:
-        # Intersect flood mask with land cover: only pixels with flood_mask == 1 keep their land cover class ID
-        inundated_lc = np.where(vec_mask == 1, vec_lc, 0).astype(np.uint8)
+        # Exclude permanent water bodies (class 4) so only newly flooded land is mapped
+        flood_land_mask = (vec_mask == 1) & (vec_lc != 4)
+        inundated_lc = np.where(flood_land_mask, vec_lc, 0).astype(np.uint8)
 
-        for geom, val in shapes(inundated_lc, mask=(vec_mask == 1), transform=vec_transform):
+        for geom, val in shapes(inundated_lc, mask=flood_land_mask, transform=vec_transform):
             cid = int(val)
             cname = cls_map.get(cid, "Unknown")
             poly = shape(geom).simplify(simplify_tolerance)

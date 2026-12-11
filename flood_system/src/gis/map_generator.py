@@ -38,6 +38,15 @@ def build_stats_rows(df: pd.DataFrame, colors: dict) -> str:
     for _, row in df.iterrows():
         cid = int(row["class_id"])
         color = colors.get(cid, colors.get(str(cid), "#888888"))
+        if cid == 4 or str(row["class_name"]).lower() == "water":
+            rows += f"""
+        <tr style="opacity:0.75">
+          <td><span class="dot" style="background:{color}"></span>{row['class_name']}</td>
+          <td>{row['total_km2']:,.1f}</td>
+          <td>—</td>
+          <td style="font-size:11px;color:#94a3b8;">Baseline (Excluded)</td>
+        </tr>"""
+            continue
         rows += f"""
         <tr>
           <td><span class="dot" style="background:{color}"></span>{row['class_name']}</td>
@@ -111,8 +120,11 @@ def generate_map(
     flood_geojson_str = gdf_to_geojson_str(flood_gdf)
     stat_rows         = build_stats_rows(df, colors)
 
-    total_flooded = df["flooded_km2"].sum()
-    total_area    = df["total_km2"].sum()
+    land_df       = df[df["class_name"] != "Water"]
+    if land_df.empty:
+        land_df = df
+    total_flooded = land_df["flooded_km2"].sum()
+    total_area    = land_df["total_km2"].sum()
     flood_overall = round(total_flooded / total_area * 100, 1) if total_area else 0
 
     legend_items = "".join(

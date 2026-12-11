@@ -87,12 +87,20 @@ def assess_event(df: pd.DataFrame, event_id: str, event_date: str = None,
     """
     df = compute_severity_score(df)
 
-    total_flood_km2 = round(df["flooded_km2"].sum(), 2)
-    total_area_km2  = round(df["total_km2"].sum(), 2)
+    # Exclude permanent water bodies from flooded-land totals, risk %, and most-affected class
+    land_df = df[df["class_name"] != "Water"]
+    water_df = df[df["class_name"] == "Water"]
+    permanent_water_km2 = round(float(water_df["total_km2"].sum()), 2) if not water_df.empty else 0.0
+
+    if land_df.empty:
+        land_df = df
+
+    total_flood_km2 = round(float(land_df["flooded_km2"].sum()), 2)
+    total_area_km2  = round(float(land_df["total_km2"].sum()), 2)
     overall_pct     = round(total_flood_km2 / total_area_km2 * 100, 2) if total_area_km2 else 0
 
-    # Most affected category
-    most_affected = df[df["flooded_km2"] == df["flooded_km2"].max()].iloc[0]
+    # Most affected land category (never permanent Water)
+    most_affected = land_df[land_df["flooded_km2"] == land_df["flooded_km2"].max()].iloc[0]
 
     # Overall risk level
     if overall_pct >= 50:
@@ -111,9 +119,11 @@ def assess_event(df: pd.DataFrame, event_id: str, event_date: str = None,
         "overall_risk":        overall_risk,
         "total_flood_km2":     total_flood_km2,
         "total_area_km2":      total_area_km2,
+        "permanent_water_km2": permanent_water_km2,
+        "permanent_water_excluded": True,
         "overall_flood_pct":   overall_pct,
         "most_affected_class": most_affected["class_name"],
-        "most_affected_km2":   most_affected["flooded_km2"],
+        "most_affected_km2":   float(most_affected["flooded_km2"]),
         "category_breakdown":  df[[
             "class_name", "total_km2", "flooded_km2",
             "flood_pct", "risk_level", "severity_score_norm"
