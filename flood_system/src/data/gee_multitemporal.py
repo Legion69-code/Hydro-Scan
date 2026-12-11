@@ -534,7 +534,7 @@ def run_multitemporal_analysis(
         1: "#E05C2D", # Urban
         2: "#F5C842", # Agriculture
         3: "#2D8A3E", # Forest
-        4: "#2B7DD6", # Water
+        4: "#1E3A8A", # Permanent Water (Dark Blue)
         5: "#C8A96E", # Barren
     }
 

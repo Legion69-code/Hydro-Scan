@@ -224,9 +224,9 @@ def generate_map(
           <span style="font-size:10px;color:#8b949e">Green</span>
         </button>
         <button class="layer-btn active cat-btn" id="btn-cat-4" onclick="toggleCategory(4)">
-          <span class="cat-indicator" style="background:#2B7DD6"></span>
-          <span style="flex:1">Water Bodies / Rivers</span>
-          <span style="font-size:10px;color:#8b949e">Blue</span>
+          <span class="cat-indicator" style="background:#1E3A8A"></span>
+          <span style="flex:1">Permanent Water (Baseline)</span>
+          <span style="font-size:10px;color:#8b949e">Dark Blue</span>
         </button>
         <button class="layer-btn active cat-btn" id="btn-cat-5" onclick="toggleCategory(5)">
           <span class="cat-indicator" style="background:#C8A96E"></span>
@@ -264,7 +264,7 @@ def generate_map(
         <div class="legend-row"><span class="legend-chip" style="background:#E05C2D"></span><span>Urban Impact (Critical)</span></div>
         <div class="legend-row"><span class="legend-chip" style="background:#F5C842"></span><span>Agriculture Inundation</span></div>
         <div class="legend-row"><span class="legend-chip" style="background:#2D8A3E"></span><span>Forest Inundation</span></div>
-        <div class="legend-row"><span class="legend-chip" style="background:#2B7DD6"></span><span>Water Bodies / Rivers</span></div>
+        <div class="legend-row"><span class="legend-chip" style="background:#1E3A8A"></span><span>Permanent Water (Baseline)</span></div>
         <div class="legend-row"><span class="legend-chip" style="background:#C8A96E"></span><span>Barren Land</span></div>
       </div>
     </div>
@@ -323,7 +323,16 @@ function getFeatureStyle(feature) {{
   if (!c && p.class_id !== undefined) {{
     c = colors[p.class_id] || colors[String(p.class_id)];
   }}
-  if (!c) c = '#2B7DD6';
+  if (Number(p.class_id) === 4) {{
+    return {{
+      color: '#1E3A8A',
+      fillColor: '#1E3A8A',
+      fillOpacity: 0.72,
+      weight: 1.2,
+      opacity: 0.95
+    }};
+  }}
+  if (!c) c = '#1E3A8A';
   return {{
     color: c,
     fillColor: c,

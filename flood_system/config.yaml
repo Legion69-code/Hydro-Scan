@@ -67,7 +67,7 @@ land_cover:
     1: "#E05C2D"
     2: "#F5C842"
     3: "#2D8A3E"
-    4: "#2B7DD6"
+    4: "#1E3A8A"
     5: "#C8A96E"
 
 # Google Earth Engine ingestion (before/during/after AOI fetch — src/data/gee_ingest.py)

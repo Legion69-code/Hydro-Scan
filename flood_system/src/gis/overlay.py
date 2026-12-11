@@ -158,7 +158,7 @@ def vectorise_flood_mask(flood_mask, meta, land_cover=None, class_map=None, colo
     if class_map is None:
         class_map = {0: "Unknown", 1: "Urban", 2: "Agriculture", 3: "Forest", 4: "Water", 5: "Barren"}
     if colors is None:
-        colors = {0: "#888888", 1: "#E05C2D", 2: "#F5C842", 3: "#2D8A3E", 4: "#2B7DD6", 5: "#C8A96E"}
+        colors = {0: "#888888", 1: "#E05C2D", 2: "#F5C842", 3: "#2D8A3E", 4: "#1E3A8A", 5: "#C8A96E"}
 
     c_map = {int(k): v for k, v in colors.items()}
     c_map.update({str(k): v for k, v in colors.items()})
@@ -170,7 +170,7 @@ def vectorise_flood_mask(flood_mask, meta, land_cover=None, class_map=None, colo
         1: "Critical",
         2: "High",
         3: "Medium",
-        4: "High",
+        4: "Baseline (Permanent Water)",
         5: "Low",
         0: "Low",
     }
@@ -197,11 +197,12 @@ def vectorise_flood_mask(flood_mask, meta, land_cover=None, class_map=None, colo
     risk_levels = []
 
     if vec_lc is not None:
-        # Exclude permanent water bodies (class 4) so only newly flooded land is mapped
-        flood_land_mask = (vec_mask == 1) & (vec_lc != 4)
-        inundated_lc = np.where(flood_land_mask, vec_lc, 0).astype(np.uint8)
+        # Include permanent water (class 4) as a dark-blue baseline layer on the map,
+        # alongside newly flooded land (classes != 4); stats/risk still exclude class 4.
+        map_mask = (vec_mask == 1) | (vec_lc == 4)
+        inundated_lc = np.where(map_mask, vec_lc, 0).astype(np.uint8)
 
-        for geom, val in shapes(inundated_lc, mask=flood_land_mask, transform=vec_transform):
+        for geom, val in shapes(inundated_lc, mask=map_mask, transform=vec_transform):
             cid = int(val)
             cname = cls_map.get(cid, "Unknown")
             poly = shape(geom).simplify(simplify_tolerance)
