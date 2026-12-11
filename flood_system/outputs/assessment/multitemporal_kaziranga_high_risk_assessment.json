@@ -1,0 +1,64 @@
+{
+  "event_id": "multitemporal_kaziranga_high_risk",
+  "event_date": "2024-07-01",
+  "assessment_time": "2026-12-11T10:04:00.556192",
+  "overall_risk": "High",
+  "total_flood_km2": 1186.59,
+  "total_area_km2": 3080.25,
+  "overall_flood_pct": 38.52,
+  "most_affected_class": "Water",
+  "most_affected_km2": 535.9981,
+  "category_breakdown": [
+    {
+      "class_name": "Water",
+      "total_km2": 535.9981,
+      "flooded_km2": 535.9981,
+      "flood_pct": 100.0,
+      "risk_level": "Critical",
+      "severity_score_norm": 75.6
+    },
+    {
+      "class_name": "Agriculture",
+      "total_km2": 980.3758,
+      "flooded_km2": 324.139,
+      "flood_pct": 33.06,
+      "risk_level": "High",
+      "severity_score_norm": 100.0
+    },
+    {
+      "class_name": "Forest",
+      "total_km2": 1337.6452,
+      "flooded_km2": 169.245,
+      "flood_pct": 12.65,
+      "risk_level": "Medium",
+      "severity_score_norm": 28.7
+    },
+    {
+      "class_name": "Barren",
+      "total_km2": 206.407,
+      "flooded_km2": 156.983,
+      "flood_pct": 76.06,
+      "risk_level": "Critical",
+      "severity_score_norm": 57.5
+    },
+    {
+      "class_name": "Urban",
+      "total_km2": 19.8239,
+      "flooded_km2": 0.2298,
+      "flood_pct": 1.16,
+      "risk_level": "Low",
+      "severity_score_norm": 4.4
+    },
+    {
+      "class_name": "Unknown",
+      "total_km2": 0.0,
+      "flooded_km2": 0.0,
+      "flood_pct": 0.0,
+      "risk_level": "Low",
+      "severity_score_norm": 0.0
+    }
+  ],
+  "alert_required": true,
+  "land_cover_source": "real_local",
+  "land_cover_is_synthetic": false
+}
