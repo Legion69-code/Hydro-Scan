@@ -1223,6 +1223,72 @@ def _seed_shelters_list() -> list:
             "status": "Open",
             "created_at": now_str,
         },
+        {
+            "id": "sh_blr_bit",
+            "name": "Bangalore Institute of Technology (BIT) Relief Campus",
+            "category": "College",
+            "lat": 12.9549,
+            "lon": 77.5738,
+            "capacity": 900,
+            "facilities": ["Medical Aid", "Food & Water", "Power Backup", "Elevated Building"],
+            "status": "Open",
+            "created_at": now_str,
+        },
+        {
+            "id": "sh_blr_natcol",
+            "name": "National College, Basavanagudi",
+            "category": "College",
+            "lat": 12.9499,
+            "lon": 77.5734,
+            "capacity": 700,
+            "facilities": ["Medical Aid", "Food & Water", "Elevated Building"],
+            "status": "Open",
+            "created_at": now_str,
+        },
+        {
+            "id": "sh_blr_bmsce",
+            "name": "BMS College of Engineering, Basavanagudi",
+            "category": "College",
+            "lat": 12.9410,
+            "lon": 77.5655,
+            "capacity": 1200,
+            "facilities": ["Medical Aid", "Food & Water", "Power Backup"],
+            "status": "Open",
+            "created_at": now_str,
+        },
+        {
+            "id": "sh_blr_stjosephs",
+            "name": "St. Joseph's Boys' High School",
+            "category": "School",
+            "lat": 12.9718,
+            "lon": 77.6001,
+            "capacity": 600,
+            "facilities": ["Medical Aid", "Food & Water"],
+            "status": "Open",
+            "created_at": now_str,
+        },
+        {
+            "id": "sh_blr_bishopcotton",
+            "name": "Bishop Cotton Boys' School",
+            "category": "School",
+            "lat": 12.9693,
+            "lon": 77.5997,
+            "capacity": 650,
+            "facilities": ["Medical Aid", "Food & Water", "Power Backup"],
+            "status": "Open",
+            "created_at": now_str,
+        },
+        {
+            "id": "sh_blr_vijaya",
+            "name": "Vijaya College, Jayanagar",
+            "category": "College",
+            "lat": 12.9369,
+            "lon": 77.5801,
+            "capacity": 750,
+            "facilities": ["Medical Aid", "Food & Water"],
+            "status": "Open",
+            "created_at": now_str,
+        },
     ]
 
 
@@ -1261,14 +1327,16 @@ def _load_citizen_store() -> dict:
                     emergencies = [row[0] for row in cur.fetchall()]
                     cur.execute("SELECT payload FROM citizen_shelters ORDER BY created_seq DESC")
                     shelters = [row[0] for row in cur.fetchall()]
-                    if not shelters:
-                        shelters = _seed_shelters_list()
-                        for s in shelters:
+                    existing_ids = {s.get("id") for s in shelters}
+                    missing_seeds = [s for s in _seed_shelters_list() if s["id"] not in existing_ids]
+                    if missing_seeds:
+                        for s in missing_seeds:
                             cur.execute(
                                 "INSERT INTO citizen_shelters (id, payload) VALUES (%s, %s) ON CONFLICT (id) DO NOTHING",
                                 (s["id"], json.dumps(s)),
                             )
                         conn.commit()
+                        shelters = missing_seeds + shelters
                 return {"emergencies": emergencies, "shelters": shelters}
             finally:
                 conn.close()
@@ -1283,6 +1351,11 @@ def _load_citizen_store() -> dict:
                 if isinstance(data, dict):
                     data.setdefault("emergencies", [])
                     data.setdefault("shelters", [])
+                    existing_ids = {s.get("id") for s in data["shelters"]}
+                    missing_seeds = [s for s in _seed_shelters_list() if s["id"] not in existing_ids]
+                    if missing_seeds:
+                        data["shelters"] = missing_seeds + data["shelters"]
+                        _save_citizen_store(data)
                     return data
         except Exception:
             pass
@@ -1514,7 +1587,8 @@ def discover_nearby_shelters():
     except (TypeError, ValueError):
         return jsonify({"success": False, "error": "Valid latitude and longitude are required."}), 400
 
-    radius_km = min(max(int(payload.get("radius_m", 10000)), 1000), 30000) / 1000.0
+    radius_m = min(max(int(payload.get("radius_m", 5000)), 1000), 25000)
+    radius_km = radius_m / 1000.0
 
     def _haversine_km(lat1, lon1, lat2, lon2):
         r = 6371.0
@@ -1524,29 +1598,44 @@ def discover_nearby_shelters():
         return r * 2 * math.atan2(math.sqrt(a), math.sqrt(1 - a))
 
     candidates = []
-    for tag, term, cat, cap in [
-        ("amenity:school", "school", "School", 400),
-        ("amenity:college", "college", "College", 600),
+
+    # 1. Primary: OpenStreetMap Overpass API (exact radius search around user's GPS)
+    overpass_q = (
+        f"[out:json][timeout:8];"
+        f"(node[\"amenity\"~\"^(school|college|university)$\"][\"name\"](around:{radius_m},{lat},{lon});"
+        f"way[\"amenity\"~\"^(school|college|university)$\"][\"name\"](around:{radius_m},{lat},{lon}););"
+        f"out center 30;"
+    )
+    for ov_url in [
+        "https://overpass-api.de/api/interpreter",
+        "https://overpass.kumi.systems/api/interpreter",
     ]:
-        url = (
-            f"https://photon.komoot.io/api/?q={urllib.parse.quote(term)}"
-            f"&lat={lat}&lon={lon}&osm_tag={urllib.parse.quote(tag)}&limit=12"
-        )
+        if candidates:
+            break
         try:
-            req = urllib.request.Request(url, headers={"User-Agent": "HydroScan-Flood-Portal/1.0"})
+            body = urllib.parse.urlencode({"data": overpass_q}).encode("utf-8")
+            req = urllib.request.Request(
+                ov_url,
+                data=body,
+                headers={"User-Agent": "HydroScan-Flood-Portal/1.0"},
+            )
             with urllib.request.urlopen(req, timeout=8) as resp:
-                osm_data = json.loads(resp.read().decode("utf-8"))
-            for feat in osm_data.get("features", []):
-                props = feat.get("properties") or {}
-                coords = (feat.get("geometry") or {}).get("coordinates") or []
-                name = (props.get("name") or "").strip()
-                if not name or len(coords) < 2:
+                ov_data = json.loads(resp.read().decode("utf-8"))
+            for el in ov_data.get("elements", []):
+                tags = el.get("tags") or {}
+                name = (tags.get("name") or "").strip()
+                el_lat = el.get("lat") if el.get("lat") is not None else (el.get("center") or {}).get("lat")
+                el_lon = el.get("lon") if el.get("lon") is not None else (el.get("center") or {}).get("lon")
+                if not name or el_lat is None or el_lon is None:
                     continue
-                el_lon, el_lat = float(coords[0]), float(coords[1])
+                el_lat, el_lon = float(el_lat), float(el_lon)
                 dist = _haversine_km(lat, lon, el_lat, el_lon)
                 if dist <= radius_km:
+                    amenity = tags.get("amenity", "school")
+                    cat = "College" if amenity in ("college", "university") else "School"
+                    cap = 650 if cat == "College" else 400
                     candidates.append((dist, {
-                        "id": f"osm_{props.get('osm_type', 'n')}_{props.get('osm_id', abs(hash(name)))}",
+                        "id": f"osm_{el.get('type', 'n')[0]}_{el.get('id', abs(hash(name)))}",
                         "name": name[:120],
                         "category": cat,
                         "lat": round(el_lat, 6),
@@ -1558,6 +1647,43 @@ def discover_nearby_shelters():
                     }))
         except Exception:
             continue
+
+    # 2. Fallback: Photon geocoder if Overpass returned nothing
+    if not candidates:
+        for tag, term, cat, cap in [
+            ("amenity:school", "school", "School", 400),
+            ("amenity:college", "college", "College", 600),
+        ]:
+            url = (
+                f"https://photon.komoot.io/api/?q={urllib.parse.quote(term)}"
+                f"&lat={lat}&lon={lon}&osm_tag={urllib.parse.quote(tag)}&limit=12"
+            )
+            try:
+                req = urllib.request.Request(url, headers={"User-Agent": "HydroScan-Flood-Portal/1.0"})
+                with urllib.request.urlopen(req, timeout=8) as resp:
+                    osm_data = json.loads(resp.read().decode("utf-8"))
+                for feat in osm_data.get("features", []):
+                    props = feat.get("properties") or {}
+                    coords = (feat.get("geometry") or {}).get("coordinates") or []
+                    name = (props.get("name") or "").strip()
+                    if not name or len(coords) < 2:
+                        continue
+                    el_lon, el_lat = float(coords[0]), float(coords[1])
+                    dist = _haversine_km(lat, lon, el_lat, el_lon)
+                    if dist <= radius_km:
+                        candidates.append((dist, {
+                            "id": f"osm_{props.get('osm_type', 'n')}_{props.get('osm_id', abs(hash(name)))}",
+                            "name": name[:120],
+                            "category": cat,
+                            "lat": round(el_lat, 6),
+                            "lon": round(el_lon, 6),
+                            "capacity": cap,
+                            "facilities": ["Elevated Building", "Emergency Shelter"],
+                            "status": "Open",
+                            "created_at": datetime.now().strftime("%Y-%m-%d %H:%M"),
+                        }))
+            except Exception:
+                continue
 
     candidates.sort(key=lambda x: x[0])
 
